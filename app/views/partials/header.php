@@ -1,5 +1,5 @@
 <?php
-$cart = 0;
+$cart = cart_count();
 $items = [
     'sobre' => ['/#sobre', 'Sobre Nós'],
     'senseis' => ['/#senseis', 'Senseis'],

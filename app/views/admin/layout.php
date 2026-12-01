@@ -4,6 +4,7 @@ $nav = [
     'painel' => ['/admin', 'Painel'],
     'noticias' => ['/admin/noticias', 'Notícias'],
     'eventos' => ['/admin/eventos', 'Eventos'],
+    'mensagens' => ['/admin/mensagens', 'Mensagens'],
     'loja' => ['/admin/loja', 'Loja'],
     'conta' => ['/admin/conta', 'Conta'],
 ];

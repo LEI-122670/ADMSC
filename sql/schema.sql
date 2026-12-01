@@ -120,6 +120,7 @@ CREATE TABLE products (
     sale_starts_on DATE NULL,                     -- NULL = desde já
     sale_ends_on DATE NULL,                       -- NULL = sem fim
     is_active TINYINT(1) NOT NULL DEFAULT 0,      -- visível na loja
+    showcase_position TINYINT UNSIGNED NULL,      -- lugar na montra da página inicial (1 a 6); NULL = não aparece
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -152,3 +153,20 @@ CREATE TABLE product_images (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Encomendas e pagamentos entram na Fase 3/4.
+
+-- Mensagens do formulário de contacto. Também são enviadas por email à associação (se o SMTP estiver configurado).
+-- Não se guarda o IP: os limites de envio usam rate_limits (com o IP resumido), que se limpa ao fim de um dia.
+CREATE TABLE contact_messages (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    phone VARCHAR(30) NULL,
+    modality VARCHAR(30) NOT NULL,
+    message TEXT NOT NULL,
+    consent_at DATETIME NOT NULL,                 -- quando aceitou o tratamento dos dados (UTC)
+    mail_sent TINYINT(1) NOT NULL DEFAULT 0,      -- 1 = email enviado à associação
+    read_at DATETIME NULL,                        -- lida no painel
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY ix_contact_messages_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

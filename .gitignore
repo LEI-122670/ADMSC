@@ -3,3 +3,7 @@ app/vendor/
 public_html/uploads/*
 !public_html/uploads/.htaccess
 .env
+
+# Cópias de versões de design (locais)
+.versoes/
+node_modules/

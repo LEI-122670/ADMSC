@@ -37,6 +37,15 @@ $variantRow = static function (string $key, array $row): void { ?>
       <textarea name="description"><?= e($v['description']) ?></textarea>
     </label>
     <label class="adm-check"><input type="checkbox" name="is_active"<?= $v['is_active'] ? ' checked' : '' ?>> Visível na loja</label>
+    <label class="fld">Montra da página inicial <span class="hint">Os produtos da montra aparecem na secção Loja da página inicial, por esta ordem (até <?= SHOWCASE_MAX ?>). A foto mostrada é a primeira do produto.</span>
+      <select name="showcase"<?= field_attrs($errors, 'showcase') ?>>
+        <option value="">Não aparece na montra</option>
+        <?php for ($n = 1; $n <= SHOWCASE_MAX; $n++): ?>
+        <option value="<?= $n ?>"<?= $v['showcase'] === (string) $n ? ' selected' : '' ?>><?= $n ?>.º lugar</option>
+        <?php endfor; ?>
+      </select>
+      <?= field_error($errors, 'showcase') ?>
+    </label>
   </section>
 
   <section class="adm-sec">

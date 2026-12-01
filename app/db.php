@@ -15,6 +15,13 @@ function config(): array
     return $config;
 }
 
+/** Chave secreta do site (app/config.php → app_key); sem ela, derivada das credenciais da base de dados. */
+function app_secret(): string
+{
+    $c = config();
+    return (string) (($c['app_key'] ?? '') ?: hash('sha256', 'admsc|' . json_encode($c['db'] ?? [])));
+}
+
 /** Ligação PDO partilhada: exceções em erro e prepared statements nativos. */
 function db(): PDO
 {

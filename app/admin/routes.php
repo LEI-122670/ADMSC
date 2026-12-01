@@ -12,6 +12,8 @@ require dirname(__DIR__) . '/uploads.php';
 require __DIR__ . '/news.php';
 require __DIR__ . '/events.php';
 require __DIR__ . '/products.php';
+require __DIR__ . '/messages.php';
+require dirname(__DIR__) . '/mail.php';
 
 session_begin();
 header('X-Frame-Options: DENY');
@@ -174,6 +176,7 @@ if ($sub === '/') {
             'drafts' => $count('SELECT COUNT(*) FROM news WHERE published_at IS NULL'),
             'upcoming' => $count("SELECT COUNT(*) FROM events WHERE COALESCE(ends_on, starts_on) >= '" . date('Y-m-d') . "'"),
             'products' => $count('SELECT COUNT(*) FROM products WHERE is_active = 1'),
+            'unread' => messages_unread(),
             'sold_out' => $count('SELECT COUNT(*) FROM product_variants v JOIN products p ON p.id = v.product_id WHERE p.is_active = 1 AND v.stock = 0'),
         ],
     ]);
@@ -206,6 +209,9 @@ if (str_starts_with($sub, '/noticias')) {
 }
 if (str_starts_with($sub, '/eventos')) {
     events_routes(substr($sub, strlen('/eventos')) ?: '/', $method, $base);
+}
+if (str_starts_with($sub, '/mensagens')) {
+    messages_routes(substr($sub, strlen('/mensagens')) ?: '/', $method, $base);
 }
 if (str_starts_with($sub, '/loja')) {
     products_routes(substr($sub, strlen('/loja')) ?: '/', $method, $base);

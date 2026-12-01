@@ -294,7 +294,11 @@
     var belt = document.querySelector('[data-belt]');
     if (!belt || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     belt.classList.add('is-loose');
-    var tie = function () { belt.classList.remove('is-loose'); };
+    var tie = function () {
+      if (!belt.classList.contains('is-loose')) return;
+      belt.classList.remove('is-loose');
+      belt.dispatchEvent(new CustomEvent('belt:tie'));
+    };
 
     belt.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') tie(); });
     belt.addEventListener('focusin', tie);
@@ -307,12 +311,29 @@
       tie();
       seen.disconnect();
     }, { threshold: 0.5 });
-    seen.observe(belt.querySelector('.belt__art'));
+    seen.observe(belt.querySelector('.belt__stage'));
+  }
+
+  /* Cinto 3D: o ficheiro (Three.js) só é descarregado quando a secção se aproxima. Sem WebGL 2 fica o SVG. */
+  function initCinto3d() {
+    var belt = document.querySelector('[data-cinto3d-src]');
+    if (!belt || !('IntersectionObserver' in window) || !('WebGL2RenderingContext' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect();
+      var s = document.createElement('script');
+      s.src = belt.getAttribute('data-cinto3d-src');
+      s.async = true;
+      s.onerror = function () { document.documentElement.classList.remove('gl3d'); };   // volta o cinto em SVG
+      document.head.appendChild(s);
+    }, { rootMargin: '800px 0px' });
+    io.observe(belt);
   }
 
   initPortal();
   initHeader();
   initBelt();
+  initCinto3d();
   initHighlights();
   initModal();
   initMobileNav();
@@ -372,6 +393,245 @@
     });
   }
 
+  /* Formulário de contacto: envia sem recarregar e mostra os erros junto de cada campo.
+     Sem JavaScript, o envio normal também funciona (a página volta com os erros ou com a confirmação). */
+  function initContactForm() {
+    var form = document.querySelector('[data-contact]');
+    if (!form || !window.fetch || !window.FormData) return;
+    var status = form.querySelector('[data-contact-status]');
+    var button = form.querySelector('button[type=submit]');
+    var idle = status.innerHTML;
+
+    // Depois de um envio sem JavaScript, tira ?contacto=enviado do endereço (recarregar não repete a mensagem).
+    if (/[?&]contacto=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+
+    function note(kind, text) {
+      status.textContent = '';
+      var span = document.createElement('span');
+      span.className = kind === 'ok' ? 'form-ok' : 'form-bad';
+      span.textContent = text;
+      status.appendChild(span);
+    }
+    function clearErrors() {
+      form.querySelectorAll('.fld__err').forEach(function (el) { el.remove(); });
+      form.querySelectorAll('[aria-invalid]').forEach(function (el) {
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+      });
+    }
+    function showErrors(errors) {
+      var first = null;
+      Object.keys(errors).forEach(function (name) {
+        if (name === '_form') return;
+        var input = form.elements[name];
+        if (!input) return;
+        var msg = document.createElement('span');
+        msg.className = 'fld__err';
+        msg.id = 'cf-err-' + name;
+        msg.textContent = errors[name];
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', msg.id);
+        (input.type === 'checkbox' ? input.closest('.consent').parentNode : input.closest('.fld')).appendChild(msg);
+        if (!first) first = input;
+      });
+      return first;
+    }
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (form.classList.contains('is-sending')) return;
+      form.classList.add('is-sending');
+      button.disabled = true;
+      status.textContent = 'A enviar…';
+      clearErrors();
+
+      fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res.token) form.elements._token.value = res.token;
+          if (res.ok) {
+            form.reset();
+            note('ok', 'Mensagem enviada. Obrigado! Vamos responder-te em breve.');
+            return;
+          }
+          var first = showErrors(res.errors || {});
+          note('bad', (res.errors && res.errors._form) || 'Revê os campos assinalados.');
+          if (first) first.focus();
+        })
+        .catch(function () {
+          note('bad', 'Não foi possível enviar. Verifica a ligação e tenta outra vez.');
+        })
+        .then(function () {
+          form.classList.remove('is-sending');
+          button.disabled = false;
+        });
+    });
+
+    // Ao corrigir um campo, tira-lhe o aviso.
+    form.addEventListener('input', function (ev) {
+      var el = ev.target;
+      if (el.getAttribute('aria-invalid') !== 'true') return;
+      var msg = document.getElementById(el.getAttribute('aria-describedby'));
+      if (msg) msg.remove();
+      el.removeAttribute('aria-invalid');
+      el.removeAttribute('aria-describedby');
+      if (!form.querySelector('[aria-invalid]')) status.innerHTML = idle;
+    });
+  }
+
+  /* Contadores do carrinho (cabeçalho e montra). */
+  function setCartCount(n) {
+    document.querySelectorAll('[data-cart-count], .cart__count').forEach(function (el) { el.textContent = n; });
+    var link = document.querySelector('.site-header .cart');
+    if (link) link.setAttribute('aria-label', 'Carrinho, ' + n + ' artigos');
+  }
+
+  function postForm(url, data) {
+    return fetch(url, { method: 'POST', body: data, headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); });
+  }
+
+  /* Loja (página inicial): sem produto escolhido, alternam as fotos de atletas (com uma barra de progresso);
+     ao escolher um produto aparecem a foto, o preço e os tamanhos. Escolher outra vez o mesmo volta ao início. */
+  function initStore() {
+    var root = document.querySelector('[data-store]');
+    if (!root) return;
+    var products = [];
+    try { products = JSON.parse(root.querySelector('[data-store-data]').textContent) || []; } catch (e) { products = []; }
+    var slides = Array.prototype.slice.call(root.querySelectorAll('.store__slide'));
+    var slidesBox = root.querySelector('[data-store-slides]');
+    var bar = root.querySelector('.store__progress');
+    var num = root.querySelector('[data-store-num]');
+    var photo = root.querySelector('[data-store-photo]');
+    var noPhoto = root.querySelector('[data-store-nophoto]');
+    var intro = root.querySelector('[data-store-intro]');
+    var form = root.querySelector('[data-store-form]');
+    var sizes = root.querySelector('[data-store-sizes]');
+    var msg = root.querySelector('[data-store-msg]');
+    var picks = Array.prototype.slice.call(root.querySelectorAll('[data-store-pick]'));
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var MS = 5000, slide = 0, timer = 0, current = -1, visible = false;
+
+    function restartBar() {
+      bar.classList.remove('is-running');
+      void bar.offsetWidth;
+      bar.classList.add('is-running');
+    }
+    function rotate() {
+      clearTimeout(timer);
+      if (reduce || slides.length < 2 || current !== -1 || !visible) { bar.classList.remove('is-running'); return; }
+      restartBar();
+      timer = setTimeout(function () {
+        slides[slide].classList.remove('is-on');
+        slide = (slide + 1) % slides.length;
+        slides[slide].classList.add('is-on');
+        rotate();
+      }, MS);
+    }
+    root.style.setProperty('--store-ms', MS + 'ms');
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; rotate(); }, { threshold: 0.25 }).observe(root);
+    } else { visible = true; rotate(); }
+
+    function show(i) {
+      current = i;
+      picks.forEach(function (a, k) { a.setAttribute('aria-pressed', String(k === i)); });
+      msg.textContent = '';
+      if (i === -1) {
+        num.textContent = '';
+        photo.hidden = true; noPhoto.hidden = true; slidesBox.hidden = false;
+        form.hidden = true; intro.hidden = false;
+        rotate();
+        return;
+      }
+      var p = products[i];
+      clearTimeout(timer); bar.classList.remove('is-running');
+      num.textContent = (i + 1 < 10 ? '0' : '') + (i + 1);
+      slidesBox.hidden = true;
+      if (p.image) { photo.src = p.image; photo.alt = p.name; photo.hidden = false; noPhoto.hidden = true; }
+      else { photo.hidden = true; noPhoto.hidden = false; }
+      root.querySelector('[data-store-name]').textContent = p.name;
+      root.querySelector('[data-store-price]').textContent = p.price;
+      var was = root.querySelector('[data-store-was]');
+      was.textContent = p.was || '';
+      was.hidden = !p.was;
+      sizes.textContent = '';
+      var available = p.variants.filter(function (v) { return v.stock > 0; });
+      p.variants.forEach(function (v) {
+        var label = document.createElement('label');
+        label.className = 'store__size';
+        var input = document.createElement('input');
+        input.type = 'radio'; input.name = 'variante'; input.value = v.id;
+        input.disabled = v.stock <= 0;
+        if (available.length === 1 && v.stock > 0) input.checked = true;   // um só tamanho disponível: já escolhido
+        var span = document.createElement('span');
+        span.textContent = v.label;
+        if (v.stock <= 0) label.title = 'Esgotado';
+        label.appendChild(input); label.appendChild(span);
+        sizes.appendChild(label);
+      });
+      var add = form.querySelector('.store__add');
+      add.disabled = available.length === 0;
+      add.textContent = available.length === 0 ? 'Esgotado' : 'Adicionar ao carrinho';
+      intro.hidden = true; form.hidden = false;
+    }
+
+    picks.forEach(function (a, i) {
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        show(current === i ? -1 : i);
+      });
+    });
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!form.querySelector('input[name=variante]:checked')) { msg.textContent = 'Escolhe um tamanho.'; return; }
+      var add = form.querySelector('.store__add');
+      add.disabled = true;
+      msg.textContent = 'A adicionar…';
+      postForm(form.action, new FormData(form)).then(function (res) {
+        setCartCount(res.count);
+        msg.textContent = '';
+        if (res.ok) {
+          msg.appendChild(document.createTextNode((res.error ? res.error + ' ' : 'Adicionado ao carrinho. ')));
+          var link = document.createElement('a');
+          link.href = '/carrinho'; link.textContent = 'Ver carrinho';
+          msg.appendChild(link);
+        } else {
+          msg.textContent = res.error || 'Não foi possível adicionar. Tenta outra vez.';
+        }
+      }).catch(function () {
+        msg.textContent = 'Não foi possível adicionar. Verifica a ligação e tenta outra vez.';
+      }).then(function () { add.disabled = false; });
+    });
+  }
+
+  /* Carrinho: muda a quantidade logo que se escolhe (sem JavaScript há o botão «Atualizar»). */
+  function initCart() {
+    var page = document.querySelector('[data-cart-page]');
+    if (!page) return;
+    page.querySelectorAll('.cart-link--update').forEach(function (b) { b.hidden = true; });
+    page.querySelectorAll('[data-cart-qty]').forEach(function (form) {
+      function send(qty) {
+        var data = new FormData(form);
+        data.set('quantidade', qty);
+        form.querySelectorAll('select,button').forEach(function (el) { el.disabled = true; });
+        postForm(form.action, data).then(function () { location.reload(); }, function () {
+          form.querySelectorAll('select,button').forEach(function (el) { el.disabled = false; });
+          form.submit();                                   // sem ligação ao JSON: envio normal
+        });
+      }
+      form.querySelector('select').addEventListener('change', function (ev) { send(ev.target.value); });
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        send(ev.submitter && ev.submitter.value === '0' ? '0' : form.querySelector('select').value);
+      });
+    });
+  }
+
   initRotators();
   initCalendar();
+  initContactForm();
+  initStore();
+  initCart();
 })();

@@ -10,6 +10,10 @@
     <strong><?= $stats['upcoming'] ?></strong>
     <span>Próximos eventos</span>
   </a>
+  <a class="adm-stat<?= $stats['unread'] ? ' adm-stat--alert' : '' ?>" href="/admin/mensagens">
+    <strong><?= $stats['unread'] ?></strong>
+    <span>Mensagens por ler</span>
+  </a>
   <a class="adm-stat" href="/admin/loja">
     <strong><?= $stats['products'] ?></strong>
     <span>Produtos visíveis na loja</span>

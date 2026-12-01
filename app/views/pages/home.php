@@ -70,7 +70,7 @@ $hasHero = asset_exists('img/hero.jpg');
     $tagY = 372;
     $tagX = round(676 + ($tagY - 62) * .6371 + 28.5);
     ?>
-    <div class="belt" data-belt>
+    <div class="belt" data-belt data-cinto3d-src="<?= e(asset('js/cinto3d.js')) ?>">
       <div class="belt__stage">
         <svg class="belt__art" viewBox="0 0 1296 640" aria-hidden="true">
           <g class="belt__tail belt__tail--l">
@@ -110,6 +110,7 @@ $hasHero = asset_exists('img/hero.jpg');
           <line class="belt__leader" pathLength="1" x1="<?= $s['x'] ?>" y1="<?= $s['y'] ?>" x2="1058" y2="<?= $s['y'] ?>" style="--i:<?= $i + 1 ?>"/>
           <?php endforeach; ?>
         </svg>
+        <div class="belt__3d" data-cinto3d data-tex="/assets/img/cinto3d/" data-anim="<?= e(asset('img/cinto3d/cinto_anim.bin')) ?>" data-kimono="<?= e(asset('img/cinto3d/kimono.glb')) ?>" hidden></div>
 
         <div class="belt__side belt__side--kenpo">
           <div class="belt__intro" id="kenpo">
@@ -140,6 +141,72 @@ $hasHero = asset_exists('img/hero.jpg');
       </div>
     </div>
   </section>
+
+  <?php
+  // Membros dos corpos sociais: as caras mostram os primeiros 5; o resto conta em "+ N membros".
+  $membros = array_merge(...array_values($c['corpos_sociais']));
+  $caras = array_slice($membros, 0, 5);
+  $octo = static function (?string $foto, string $nome, string $classe = ''): void { ?>
+    <span class="octo<?= $classe ?>">
+      <?php if ($foto && asset_exists('img/' . $foto)): ?>
+      <img src="<?= e(asset('img/' . $foto)) ?>" alt="" loading="lazy">
+      <?php else: ?>
+      <span class="octo__ph">[FOTO]</span>
+      <?php endif; ?>
+    </span>
+  <?php };
+  $grupoId = static fn (string $g): string => 'cs-' . slugify($g);
+  ?>
+  <section class="members" id="membros">
+    <?php if ($c['membros_fundo'] && asset_exists('img/' . $c['membros_fundo'])): ?>
+    <img class="members__bg" src="<?= e(asset('img/' . $c['membros_fundo'])) ?>" alt="" loading="lazy" decoding="async">
+    <?php else: ?>
+    <div class="members__bg members__bg--ph" aria-hidden="true"><span>[FOTO DE FUNDO — grupo da associação]</span></div>
+    <?php endif; ?>
+    <div class="members__in">
+      <div class="members__copy">
+        <h2 class="h2">Conhece os membros</h2>
+        <p class="lead">A direção e as pessoas por trás da associação.</p>
+        <a class="btn btn--line" href="#corpos-sociais" data-modal-open="corpos-sociais">Ver a direção</a>
+      </div>
+      <a class="members__faces" href="#corpos-sociais" data-modal-open="corpos-sociais" aria-label="Ver os <?= count($membros) ?> membros dos corpos sociais">
+        <?php foreach ($caras as $k => [$nome, $cargo, $foto]): $octo($foto, $nome, $k === 0 ? ' octo--lead' : ''); endforeach; ?>
+        <span class="members__more">+ <?= count($membros) - count($caras) ?> membros</span>
+      </a>
+    </div>
+  </section>
+
+  <dialog class="modal modal--wide" id="corpos-sociais" aria-labelledby="corpos-sociais-title">
+    <div class="modal__head">
+      <div>
+        <h2 id="corpos-sociais-title">A Associação</h2>
+        <p class="modal__sub">Membros da Associação de Artes Marciais</p>
+      </div>
+      <a class="modal__close" href="#membros" data-modal-close aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+    <div class="cs">
+      <div class="cs__intro">
+        <h3>Corpos Sociais</h3>
+        <nav class="cs__nav" aria-label="Corpos sociais">
+          <a href="#<?= e($grupoId('Direção')) ?>">Direção</a><span aria-hidden="true">·</span><a href="#<?= e($grupoId('Mesa da Assembleia Geral')) ?>">Assembleia</a><span aria-hidden="true">·</span><a href="#<?= e($grupoId('Conselho Fiscal')) ?>">Fiscal</a>
+        </nav>
+      </div>
+      <?php foreach ($c['corpos_sociais'] as $grupo => $pessoas): ?>
+      <div class="cs__group" id="<?= e($grupoId($grupo)) ?>">
+        <h4><?= e($grupo) ?></h4>
+        <ul class="cs__list">
+          <?php foreach ($pessoas as [$nome, $cargo, $foto]): ?>
+          <li>
+            <?php $octo($foto, $nome); ?>
+            <span class="cs__name"><?= e($nome) ?></span>
+            <span class="cs__role"><?= e($cargo) ?></span>
+          </li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+      <?php endforeach; ?>
+    </div>
+  </dialog>
 
   <section class="academy" id="academia" data-academy>
     <img class="academy__photo" src="<?= e(asset('img/academia.jpg')) ?>" alt="Entrada da academia, com um torii vermelho pintado na parede" decoding="async">
@@ -361,28 +428,70 @@ $hasHero = asset_exists('img/hero.jpg');
     </div>
   </section>
 
-  <section class="band band--pad" id="loja">
-    <div class="wrap-stack">
-      <div class="section-head">
-        <h2 class="h2">Loja</h2>
-        <a class="btn btn--line" href="/loja">Ver loja</a>
+  <?php
+  /* Loja (design L2, «Montra um produto de cada vez»): sem produto escolhido, alternam fotos de atletas com os
+     produtos vestidos; ao escolher um produto aparecem a foto dele, o preço e os tamanhos. Produtos escolhidos no
+     painel (Loja → Montra da página inicial). Sem JavaScript, as miniaturas levam à loja. */
+  $shots = $c['fotos_montra'];
+  $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
+  ?>
+  <section class="store" id="loja" data-store>
+    <div class="store__stage">
+      <span class="store__num" aria-hidden="true" data-store-num></span>
+      <div class="store__slides" data-store-slides>
+        <?php foreach ($shots as $i => $shot): ?>
+        <?php if ($shot !== null && asset_exists($shot)): ?>
+        <img class="store__slide<?= $i === 0 ? ' is-on' : '' ?>" src="<?= e(asset($shot)) ?>" alt="Atleta da ADMSC com equipamento da loja"<?= $i ? ' loading="lazy"' : '' ?>>
+        <?php else: ?>
+        <div class="store__slide ph<?= $i === 0 ? ' is-on' : '' ?>">[FOTO <?= $i + 1 ?> — atleta com produto vestido]</div>
+        <?php endif; ?>
+        <?php endforeach; ?>
       </div>
-      <div class="shop">
-        <a class="shop__item shop__item--big" href="/loja" aria-label="Ver loja"><div class="ph ph--shop">[FOTO DO PRODUTO]</div></a>
-        <?php for ($i = 0; $i < 3; $i++): ?>
-        <a class="shop__item" href="/loja" aria-label="Ver loja"><div class="ph ph--shop">[FOTO DO PRODUTO]</div></a>
-        <?php endfor; ?>
-        <div class="shop__promo">
-          <span>Merchandising oficial da ADMSC</span>
-          <a href="/loja">Ver todos os produtos</a>
-        </div>
-      </div>
+      <img class="store__photo" alt="" data-store-photo hidden>
+      <div class="store__photo ph" data-store-nophoto hidden>[FOTO DO PRODUTO]</div>
+      <div class="store__progress" aria-hidden="true"><span data-store-bar></span></div>
     </div>
+    <div class="store__panel">
+      <div class="store__top">
+        <h2 class="store__title">Loja</h2>
+        <a class="store__cart" href="/carrinho">Carrinho · <strong data-cart-count><?= cart_count() ?></strong></a>
+      </div>
+      <div class="store__info" aria-live="polite">
+        <div class="store__intro" data-store-intro>
+          <p class="store__name">Merchandising oficial da ADMSC</p>
+          <p class="store__hint"><?= $showcase ? 'Escolhe um produto para ver o preço e os tamanhos.' : 'Os produtos vão aparecer aqui em breve.' ?></p>
+        </div>
+        <form class="store__buy" method="post" action="/carrinho/adicionar" data-store-form hidden>
+          <h3 class="store__name" data-store-name></h3>
+          <p class="store__price"><span data-store-price></span><s data-store-was></s></p>
+          <fieldset class="store__sizes">
+            <legend class="sr-only">Tamanho</legend>
+            <div class="store__size-list" data-store-sizes></div>
+          </fieldset>
+          <input type="hidden" name="quantidade" value="1">
+          <button class="btn btn--red store__add" type="submit">Adicionar ao carrinho</button>
+          <p class="store__msg" role="status" data-store-msg></p>
+        </form>
+      </div>
+      <div class="store__thumbs">
+        <?php if ($showcase): ?>
+        <?php foreach ($showcase as $i => $p): ?>
+        <a class="store__thumb" href="/loja" role="button" aria-pressed="false" data-store-pick="<?= $i ?>" aria-label="<?= e($p['name']) ?>">
+          <?php if ($p['image'] !== null): ?><img src="<?= e($p['image']) ?>" alt="" loading="lazy"><?php else: ?><span class="ph">[FOTO]</span><?php endif; ?>
+        </a>
+        <?php endforeach; ?>
+        <?php else: ?>
+        <?php for ($i = 1; $i <= 4; $i++): ?><span class="store__thumb store__thumb--ph ph">[PRODUTO <?= $i ?>]</span><?php endfor; ?>
+        <?php endif; ?>
+      </div>
+      <a class="store__all" href="/loja">Ver toda a loja</a>
+    </div>
+    <script type="application/json" data-store-data><?= json_encode($showcase, $jsonFlags) ?></script>
   </section>
 
   <section class="split contact" id="contactos">
     <div class="split__text split__text--left split__text--tall">
-      <h2 class="h2">Venha treinar connosco</h2>
+      <h2 class="h2">Vem treinar connosco</h2>
       <p class="lead"><?= e($c['venha_treinar']) ?></p>
       <div class="contact__data">
         <div><strong>Morada</strong><span><?= e($c['morada1']) ?><br><?= e($c['morada2']) ?></span><a class="contact__route" href="https://www.google.com/maps/dir/?api=1&amp;destination=<?= e(rawurlencode($address)) ?>" target="_blank" rel="noopener">Como chegar</a></div>
@@ -390,17 +499,32 @@ $hasHero = asset_exists('img/hero.jpg');
         <div><strong>Telefone</strong><span><?= e($c['telefone']) ?></span></div>
         <div><strong>Redes sociais</strong><span class="social"><a href="<?= e($c['facebook']) ?>">Facebook</a><a href="<?= e($c['instagram']) ?>">Instagram</a></span></div>
       </div>
-      <form class="contact__form" onsubmit="return false">
-        <label class="fld span2">Nome<input type="text" name="nome" autocomplete="name" disabled></label>
-        <label class="fld">Email<input type="email" name="email" autocomplete="email" disabled></label>
-        <label class="fld">Telefone<input type="tel" name="telefone" autocomplete="tel" disabled></label>
+      <?php
+      $cf = $contact;
+      $val = static fn (string $k): string => e($cf['values'][$k] ?? '');
+      $err = static fn (string $k): string => isset($cf['errors'][$k]) ? '<span class="fld__err" id="cf-err-' . $k . '">' . e($cf['errors'][$k]) . '</span>' : '';
+      $aria = static fn (string $k): string => isset($cf['errors'][$k]) ? ' aria-invalid="true" aria-describedby="cf-err-' . $k . '"' : '';
+      ?>
+      <form class="contact__form" method="post" action="/contacto" novalidate data-contact>
+        <input type="hidden" name="_token" value="<?= e($cf['token']) ?>">
+        <div class="hp" aria-hidden="true"><label>Não preencher este campo<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+        <label class="fld span2">Nome<input type="text" name="nome" autocomplete="name" required maxlength="100" value="<?= $val('nome') ?>"<?= $aria('nome') ?>><?= $err('nome') ?></label>
+        <label class="fld">Email<input type="email" name="email" autocomplete="email" required maxlength="255" value="<?= $val('email') ?>"<?= $aria('email') ?>><?= $err('email') ?></label>
+        <label class="fld">Telefone <span class="fld__opt">(opcional)</span><input type="tel" name="telefone" autocomplete="tel" maxlength="30" value="<?= $val('telefone') ?>"<?= $aria('telefone') ?>><?= $err('telefone') ?></label>
         <label class="fld span2">Modalidade
-          <select name="modalidade" disabled><option>Kenpo</option><option>Ju-Jitsu</option><option>Ainda não sei</option></select>
+          <select name="modalidade" required<?= $aria('modalidade') ?>>
+            <?php foreach (CONTACT_MODALITIES as $opt): ?>
+            <option<?= ($cf['values']['modalidade'] ?? '') === $opt ? ' selected' : '' ?>><?= e($opt) ?></option>
+            <?php endforeach; ?>
+          </select><?= $err('modalidade') ?>
         </label>
-        <label class="fld span2">Mensagem<textarea name="mensagem" disabled></textarea></label>
-        <label class="consent span2"><input type="checkbox" name="consentimento" disabled><span>Aceito que a ADMSC use estes dados para me contactar, de acordo com a <a href="/privacidade">política de privacidade</a>.</span></label>
-        <button type="submit" class="btn btn--red span2" disabled>Enviar</button>
-        <p class="form-note span2">O formulário estará disponível em breve. Entretanto, contacte-nos por email.</p>
+        <label class="fld span2">Mensagem<textarea name="mensagem" required maxlength="3000"<?= $aria('mensagem') ?>><?= $val('mensagem') ?></textarea><?= $err('mensagem') ?></label>
+        <div class="span2">
+          <label class="consent"><input type="checkbox" name="consentimento" value="1" required<?= !empty($cf['values']['consentimento']) ? ' checked' : '' ?><?= $aria('consentimento') ?>><span>Aceito que a ADMSC use estes dados para me contactar, de acordo com a <a href="/privacidade">política de privacidade</a>.</span></label>
+          <?= $err('consentimento') ?>
+        </div>
+        <button type="submit" class="btn btn--red span2">Enviar</button>
+        <p class="form-note span2" role="status" aria-live="polite" data-contact-status><?php if ($cf['sent']): ?><span class="form-ok">Mensagem enviada. Obrigado! Vamos responder-te em breve.</span><?php elseif (isset($cf['errors']['_form'])): ?><span class="form-bad"><?= e($cf['errors']['_form']) ?></span><?php elseif ($cf['errors']): ?><span class="form-bad">Revê os campos assinalados.</span><?php else: ?>Respondemos por email<?= $c['telefone'] !== '' && !str_starts_with($c['telefone'], '[') ? ' ou telefone' : '' ?>.<?php endif; ?></p>
       </form>
     </div>
   </section>

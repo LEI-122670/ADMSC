@@ -52,6 +52,33 @@ return [
         'valores' => [null, null, null],
         'atletas' => [null, null, null],
     ],
+    /* Montra da loja (página inicial): fotos de atletas com os produtos vestidos, que vão alternando enquanto não
+       se escolhe um produto. Em public_html/assets/img/ (ex.: 'loja/montra-1.jpg'); null mostra um espaço reservado. */
+    'fotos_montra' => [null, null, null],
+
+    /* Secção "Conhece os membros" e pop-up dos corpos sociais (fonte: admsamora.com/direcao).
+       Fotos em public_html/assets/img/ (ex.: 'membros/luis-coelho.jpg'); null mostra um espaço reservado. */
+    'membros_fundo' => null,   // foto de grupo da associação, por trás da secção (fica muito esbatida)
+    'corpos_sociais' => [
+        'Direção' => [
+            ['Luís da Silva Coelho', 'Presidente', null],
+            ['Gonçalo Ferreira Coelho', 'Vice-Presidente', null],
+            ['Sofia Silva', 'Tesoureira', null],
+            ['Fábio Miguel Ferreiro do Carmo', 'Vogal', null],
+            ['João Paulo Matos Nascimento Ferreira', 'Vogal', null],
+            ['João Paulo do Carmo David Ganhão', 'Vogal', null],
+        ],
+        'Mesa da Assembleia Geral' => [
+            ['Paulo Silva Esfola', 'Presidente', null],
+            ['Rodrigo Amaral Rego', 'Secretário', null],
+            ['João Paulo Almeida Marques Pinto', 'Vogal', null],
+        ],
+        'Conselho Fiscal' => [
+            ['Sílvia Marisa Soares Maximiliano de Oliveira', 'Presidente', null],
+            ['David José dos Santos Albino', 'Secretário', null],
+            ['Samuel Alexandre Monteiro Soares', 'Vogal', null],
+        ],
+    ],
 
     'percurso' => [
         'Funções' => [
@@ -93,7 +120,7 @@ return [
         ['Os atletas têm seguro desportivo?', '[A PREENCHER]'],
     ],
 
-    'venha_treinar' => 'Visite as nossas instalações e conheça de perto a nossa escola. O nosso empenho reside em proporcionar um ambiente seguro, profissional e focado no crescimento desportivo e pessoal de cada atleta.',
+    'venha_treinar' => 'Visita as nossas instalações e conhece de perto a nossa escola. O nosso empenho reside em proporcionar um ambiente seguro, profissional e focado no crescimento desportivo e pessoal de cada atleta.',
 
     'modalidades' => [
         '/modalidades/kenpo' => [

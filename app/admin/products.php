@@ -80,6 +80,7 @@ function product_values(array $p, array $variants): array
         'sale_starts_on' => $p['sale_starts_on'] ?? '',
         'sale_ends_on' => $p['sale_ends_on'] ?? '',
         'is_active' => (bool) ($p['is_active'] ?? false),
+        'showcase' => isset($p['showcase_position']) ? (string) $p['showcase_position'] : '',
         'variants' => $rows,
     ];
 }
@@ -108,6 +109,7 @@ function product_save(?array $product, array $base): never
         'sale_starts_on' => post_string('sale_starts_on', 10),
         'sale_ends_on' => post_string('sale_ends_on', 10),
         'is_active' => isset($_POST['is_active']),
+        'showcase' => post_string('showcase', 2),
         'variants' => [],
     ];
     $errors = [];
@@ -142,6 +144,15 @@ function product_save(?array $product, array $base): never
     }
     if ($salePrice === null && ($saleStarts !== null || $saleEnds !== null)) {
         $errors['sale_price'] = 'Indique o preço promocional (ou apague as datas).';
+    }
+
+    // Lugar na montra da página inicial (1 a SHOWCASE_MAX), ou vazio.
+    $showcase = null;
+    if ($v['showcase'] !== '') {
+        $showcase = ctype_digit($v['showcase']) ? (int) $v['showcase'] : 0;
+        if ($showcase < 1 || $showcase > SHOWCASE_MAX) {
+            $errors['showcase'] = 'Escolha um lugar de 1 a ' . SHOWCASE_MAX . '.';
+        }
     }
 
     // Tamanhos: linhas existentes ("e<id>") e novas ("n<n>").
@@ -201,18 +212,18 @@ function product_save(?array $product, array $base): never
     $pdo = db();
     try {
         $pdo->beginTransaction();
-        $params = [$v['name'], $v['description'] ?: null, $v['category'] ?: null, $price, $salePrice, $saleStarts, $saleEnds, $v['is_active'] ? 1 : 0];
+        $params = [$v['name'], $v['description'] ?: null, $v['category'] ?: null, $price, $salePrice, $saleStarts, $saleEnds, $v['is_active'] ? 1 : 0, $showcase];
         if ($product === null) {
             $pdo->prepare(
-                'INSERT INTO products (slug, name, description, category, price_cents, sale_price_cents, sale_starts_on, sale_ends_on, is_active)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO products (slug, name, description, category, price_cents, sale_price_cents, sale_starts_on, sale_ends_on, is_active, showcase_position)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([unique_slug('products', $v['name']), ...$params]);
             $id = (int) $pdo->lastInsertId();
         } else {
             $id = (int) $product['id'];
             $pdo->prepare(
                 'UPDATE products SET name = ?, description = ?, category = ?, price_cents = ?, sale_price_cents = ?,
-                    sale_starts_on = ?, sale_ends_on = ?, is_active = ?
+                    sale_starts_on = ?, sale_ends_on = ?, is_active = ?, showcase_position = ?
                  WHERE id = ?'
             )->execute([...$params, $id]);
             $removedPaths = detach_photos('product', $id, $remove);
@@ -229,7 +240,19 @@ function product_save(?array $product, array $base): never
     }
     array_map('delete_upload', $removedPaths);
 
-    flash('ok', $product === null ? 'Produto adicionado.' : 'Alterações guardadas.');
+    $note = '';
+    if ($showcase !== null) {
+        $taken = db()->prepare('SELECT name FROM products WHERE showcase_position = ? AND id <> ? AND is_active = 1');
+        $taken->execute([$showcase, $id]);
+        $others = $taken->fetchAll(PDO::FETCH_COLUMN);
+        if ($others) {
+            $note = ' O lugar ' . $showcase . ' da montra também está com «' . implode('», «', $others) . '» (ficam por ordem alfabética).';
+        }
+        if (!$v['is_active']) {
+            $note .= ' Só aparece na montra quando estiver visível na loja.';
+        }
+    }
+    flash('ok', ($product === null ? 'Produto adicionado.' : 'Alterações guardadas.') . $note);
     redirect('/admin/loja');
 }
 
