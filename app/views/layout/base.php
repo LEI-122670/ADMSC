@@ -17,6 +17,7 @@ $portal = $portal ?? false;
 <link rel="preload" href="/assets/fonts/montserrat-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= e(asset('css/site.css')) ?>">
 <script>
+document.documentElement.classList.add('js');
 /* Com WebGL 2, o cinto aparece só em 3D: o cinto em SVG (alternativa) não chega a ser desenhado. */
 if ('WebGL2RenderingContext' in window && 'IntersectionObserver' in window) document.documentElement.classList.add('gl3d');
 </script>

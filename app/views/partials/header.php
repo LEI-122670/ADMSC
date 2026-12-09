@@ -1,10 +1,12 @@
 <?php
 $cart = cart_count();
+$me = try_db(static fn () => current_customer(), null);
+$accountLabel = $me ? 'Conta' : 'Login';
 $items = [
     'sobre' => ['/#sobre', 'Sobre Nós'],
     'senseis' => ['/#senseis', 'Senseis'],
-    'loja' => ['/loja', 'Loja'],
-    'associacao' => ['/associacao', 'Associação'],
+    'loja' => ['/#loja', 'Loja'],
+    'associacao' => ['/#corpos-sociais', 'Associação'],
     'contactos' => ['/#contactos', 'Contactos'],
 ];
 $current = static fn (string $key): string => $key === $active ? ' aria-current="page"' : '';
@@ -31,11 +33,11 @@ $current = static fn (string $key): string => $key === $active ? ' aria-current=
     </ul>
 
     <div class="actions">
-      <a class="cart" href="/carrinho" aria-label="Carrinho, <?= $cart ?> artigos">
+      <a class="cart" href="/#carrinho" aria-label="Carrinho, <?= $cart ?> artigos">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
         <span class="cart__count"><?= $cart ?></span>
       </a>
-      <a class="login" href="/login">Login</a>
+      <a class="login" href="/#conta"><?= $accountLabel ?></a>
       <a class="signup" href="/#contactos">Inscreve-te</a>
 
       <details class="mobile-nav">
@@ -55,7 +57,7 @@ $current = static fn (string $key): string => $key === $active ? ' aria-current=
             <?php endforeach; ?>
           </div>
           <div class="mobile-nav__cta">
-            <a class="btn btn--line" href="/login">Login</a>
+            <a class="btn btn--line" href="/#conta"><?= $accountLabel ?></a>
             <a class="btn btn--red" href="/#contactos">Inscreve-te</a>
           </div>
         </div>

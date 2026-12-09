@@ -5,7 +5,7 @@
     <h1><?= e($title) ?></h1>
   </div>
   <?php if ($published): ?>
-  <p class="adm-muted">Publicada a <?= e(utc_to_local($news['published_at'])->format('d/m/Y \à\s H:i')) ?> · <a href="/noticias/<?= e($news['slug']) ?>" target="_blank" rel="noopener">Ver no site</a></p>
+  <p class="adm-muted">Publicada a <?= e(utc_to_local($news['published_at'])->format('d/m/Y \à\s H:i')) ?> · <a href="/#noticia-<?= e($news['slug']) ?>" target="_blank" rel="noopener">Ver no site</a></p>
   <?php endif; ?>
 </div>
 <?php if ($errors): ?><p class="flash flash--error" role="alert">Corrija os campos assinalados.</p><?php endif; ?>

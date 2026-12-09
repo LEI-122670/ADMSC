@@ -85,24 +85,69 @@
   }
 
   /* Modal do percurso: sem JS funciona por :target. */
+  /* Pop-ups (<dialog class="modal">). O site é uma só página: carrinho, notícias, modalidades e associação abrem
+     em pop-ups. Abre-se com qualquer ligação para "#id-do-pop-up" (ou data-modal-open="id") e também pelo
+     endereço (ex.: /#carrinho), para as ligações antigas e partilhadas funcionarem. Sem JavaScript, o CSS (:target)
+     mostra o pop-up. */
+  function openModal(dialog) {
+    if (!dialog || !dialog.showModal) return false;
+    document.querySelectorAll('dialog.modal[open]').forEach(function (d) { if (d !== dialog) d.close(); });
+    if (!dialog.open) dialog.showModal();
+    if (location.hash !== '#' + dialog.id) history.replaceState(null, '', '#' + dialog.id);
+    dialog.dispatchEvent(new CustomEvent('modal:open'));
+    return true;
+  }
+  window.admscOpenModal = function (id) { return openModal(document.getElementById(id)); };
+
   function initModal() {
-    document.querySelectorAll('[data-modal-open]').forEach(function (trigger) {
-      var dialog = document.getElementById(trigger.getAttribute('data-modal-open'));
-      if (!dialog || !dialog.showModal) return;
-      trigger.addEventListener('click', function (ev) {
+    function dialogFor(el) {
+      var id = el.getAttribute('data-modal-open');
+      if (!id) {
+        var href = el.getAttribute('href') || '';
+        var hash = href.indexOf('#') >= 0 ? href.slice(href.indexOf('#') + 1) : '';
+        var samePage = href.charAt(0) === '#' || href.indexOf('/#') === 0 && location.pathname === '/';
+        if (!hash || !samePage) return null;
+        id = hash;
+      }
+      var d = document.getElementById(id);
+      return d && d.tagName === 'DIALOG' && d.classList.contains('modal') ? d : null;
+    }
+    document.addEventListener('click', function (ev) {
+      var close = ev.target.closest('[data-modal-close]');
+      if (close && close.closest('dialog')) {
         ev.preventDefault();
-        dialog.showModal();
-      });
+        close.closest('dialog').close();
+        // data-modal-close="go": depois de fechar, segue a ligação (ex.: «Inscreve-te» → secção de contactos)
+        var to = close.getAttribute('data-modal-close') === 'go' && close.getAttribute('href');
+        if (to && to.charAt(0) === '#') {
+          var target = document.getElementById(to.slice(1));
+          // depois de fechar (o browser devolve o foco a quem abriu o pop-up, o que faria a página saltar para lá)
+          if (target && !openModal(target.tagName === 'DIALOG' ? target : null)) {
+            setTimeout(function () { target.scrollIntoView({ behavior: 'smooth' }); }, 0);
+          }
+        }
+        return;
+      }
+      var trigger = ev.target.closest('a[href*="#"], [data-modal-open]');
+      if (!trigger) return;
+      var dialog = dialogFor(trigger);
+      if (dialog && openModal(dialog)) ev.preventDefault();
+    });
+    document.querySelectorAll('dialog.modal').forEach(function (dialog) {
       dialog.addEventListener('click', function (ev) {
-        if (ev.target === dialog) dialog.close();
+        if (ev.target === dialog) dialog.close();       // clique fora do conteúdo
       });
-      dialog.querySelectorAll('[data-modal-close]').forEach(function (btn) {
-        btn.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          dialog.close();
-        });
+      dialog.addEventListener('close', function () {
+        if (location.hash === '#' + dialog.id) history.replaceState(null, '', location.pathname + location.search);
       });
     });
+    function fromHash() {
+      var id = decodeURIComponent(location.hash.slice(1));
+      var d = id && document.getElementById(id);
+      if (d && d.tagName === 'DIALOG' && d.classList.contains('modal')) openModal(d);
+    }
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
   }
 
   function initMobileNav() {
@@ -595,7 +640,7 @@
         if (res.ok) {
           msg.appendChild(document.createTextNode((res.error ? res.error + ' ' : 'Adicionado ao carrinho. ')));
           var link = document.createElement('a');
-          link.href = '/carrinho'; link.textContent = 'Ver carrinho';
+          link.href = '#carrinho'; link.textContent = 'Ver carrinho';
           msg.appendChild(link);
         } else {
           msg.textContent = res.error || 'Não foi possível adicionar. Tenta outra vez.';
@@ -606,26 +651,104 @@
     });
   }
 
-  /* Carrinho: muda a quantidade logo que se escolhe (sem JavaScript há o botão «Atualizar»). */
+  /* Carrinho (pop-up #carrinho): o conteúdo vem do servidor (/carrinho/conteudo) quando o pop-up abre e depois de
+     cada alteração. A quantidade muda logo que se escolhe (sem JavaScript há o botão «Atualizar»). */
   function initCart() {
-    var page = document.querySelector('[data-cart-page]');
-    if (!page) return;
-    page.querySelectorAll('.cart-link--update').forEach(function (b) { b.hidden = true; });
-    page.querySelectorAll('[data-cart-qty]').forEach(function (form) {
-      function send(qty) {
-        var data = new FormData(form);
-        data.set('quantidade', qty);
-        form.querySelectorAll('select,button').forEach(function (el) { el.disabled = true; });
-        postForm(form.action, data).then(function () { location.reload(); }, function () {
-          form.querySelectorAll('select,button').forEach(function (el) { el.disabled = false; });
-          form.submit();                                   // sem ligação ao JSON: envio normal
-        });
-      }
-      form.querySelector('select').addEventListener('change', function (ev) { send(ev.target.value); });
-      form.addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        send(ev.submitter && ev.submitter.value === '0' ? '0' : form.querySelector('select').value);
+    var dialog = document.getElementById('carrinho');
+    var body = dialog && dialog.querySelector('[data-cart-body]');
+    if (!body) return;
+    function refresh() {
+      return fetch('/carrinho/conteudo', { credentials: 'same-origin', headers: { Accept: 'text/html' } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          body.innerHTML = html;
+          var n = 0;
+          body.querySelectorAll('.cart-line select').forEach(function (s) { n += +s.value; });
+          setCartCount(n);
+        })
+        .catch(function () {});
+    }
+    dialog.addEventListener('modal:open', refresh);
+    function send(form, qty) {
+      var data = new FormData(form);
+      data.set('quantidade', qty);
+      form.querySelectorAll('select,button').forEach(function (el) { el.disabled = true; });
+      postForm(form.action, data).then(function (res) { setCartCount(res.count); return refresh(); }, function () {
+        form.querySelectorAll('select,button').forEach(function (el) { el.disabled = false; });
+        form.submit();                                   // sem resposta em JSON: envio normal
       });
+    }
+    body.addEventListener('change', function (ev) {
+      var form = ev.target.closest('[data-cart-qty]');
+      if (form && ev.target.tagName === 'SELECT') send(form, ev.target.value);
+    });
+    body.addEventListener('submit', function (ev) {
+      var form = ev.target.closest('[data-cart-qty]');
+      if (!form) return;
+      ev.preventDefault();
+      send(form, ev.submitter && ev.submitter.value === '0' ? '0' : form.querySelector('select').value);
+    });
+  }
+
+  /* Conta de cliente (pop-ups #conta e #nova-password): os formulários enviam sem recarregar e mostram os erros
+     junto de cada campo; depois de entrar, sair, repor a password ou apagar a conta, a página recarrega. */
+  function initAccount() {
+    function field(form, key) {
+      return form.querySelector('[data-field="' + key + '"]') || form.elements[key];
+    }
+    function clear(form) {
+      form.querySelectorAll('.fld__err').forEach(function (el) { el.remove(); });
+      form.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
+    }
+    function say(form, kind, text) {
+      var status = form.querySelector('[data-account-status]');
+      if (!status) return;
+      status.textContent = '';
+      if (!text) return;
+      var span = document.createElement('span');
+      span.className = kind === 'ok' ? 'form-ok' : 'form-bad';
+      span.textContent = text;
+      status.appendChild(span);
+    }
+    document.addEventListener('submit', function (ev) {
+      var form = ev.target.closest('form[data-account]');
+      if (!form) return;
+      ev.preventDefault();
+      if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
+      var button = form.querySelector('button[type=submit]');
+      clear(form);
+      say(form, '', '');
+      if (button) button.disabled = true;
+      postForm(form.action, new FormData(form)).then(function (res) {
+        if (res.reload) {
+          history.replaceState(null, '', res.go || '/#conta');
+          location.reload();
+          return;
+        }
+        var first = null;
+        Object.keys(res.errors || {}).forEach(function (key, i) {
+          if (key === '_form') return;
+          var input = field(form, key);
+          if (!input) return;
+          var msg = document.createElement('span');
+          msg.className = 'fld__err';
+          msg.id = 'acc-err-' + key + '-' + i;
+          msg.textContent = res.errors[key];
+          input.setAttribute('aria-invalid', 'true');
+          input.setAttribute('aria-describedby', msg.id);
+          (input.type === 'checkbox' ? input.closest('.consent').parentNode : input.closest('.fld')).appendChild(msg);
+          if (!first) first = input;
+        });
+        if (res.ok) {
+          say(form, 'ok', res.message || 'Feito.');
+          if (form.action.indexOf('/conta/registar') >= 0 || form.action.indexOf('/conta/recuperar') >= 0 || form.action.indexOf('/conta/password') >= 0) form.reset();
+        } else {
+          say(form, 'bad', (res.errors && res.errors._form) || (first ? 'Revê os campos assinalados.' : 'Não foi possível concluir. Tenta outra vez.'));
+          if (first) first.focus();
+        }
+      }).catch(function () {
+        say(form, 'bad', 'Não foi possível concluir. Verifica a ligação e tenta outra vez.');
+      }).then(function () { if (button) button.disabled = false; });
     });
   }
 
@@ -634,4 +757,5 @@
   initContactForm();
   initStore();
   initCart();
+  initAccount();
 })();

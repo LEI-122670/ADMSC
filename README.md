@@ -4,6 +4,12 @@ Site e loja da Associação Desportiva Marcial Samora Correia. PHP 8 puro, MySQL
 
 ## Estrutura
 
+**O site público é uma só página (landing).** Carrinho, notícias, modalidades, associação e conta abrem em pop-ups
+(`<dialog class="modal">`) dentro dela; os endereços antigos (`/loja`, `/carrinho`, `/noticias/...`, `/modalidades/...`,
+`/associacao`, `/login`, `/checkout`) levam à landing com o pop-up certo aberto. À parte ficam só os textos legais
+(`/privacidade`, `/cookies`, `/termos`, `/trocas-e-devolucoes`) e o painel (`/admin`).
+
+
 - `public_html/` — raiz pública (front controller `index.php`, `assets/`, `uploads/`)
 - `app/` — código fora da raiz pública (rotas, vistas, conteúdos, base de dados)
 - `sql/schema.sql` — estrutura da base de dados
@@ -63,14 +69,34 @@ com texto fixo. Funciona com e sem JavaScript.
 - **Montra na página inicial** (design L2, «um produto de cada vez»):
   - Sem produto escolhido, alternam as fotos de atletas com os produtos vestidos (`fotos_montra` em `app/content.php`).
   - Ao escolher um produto aparecem a primeira foto dele, o preço (com a promoção) e os tamanhos; os esgotados ficam riscados.
-  - Os produtos são escolhidos no painel: Loja → produto → «Montra da página inicial» (lugar 1 a 6).
-- **Carrinho** (`/carrinho`):
+  - Mostra todos os produtos visíveis (as miniaturas deslizam quando são muitos). No painel, «Ordem na loja» (1 a 12)
+    põe um produto à frente; os outros seguem por nome.
+- **Carrinho** (pop-up `#carrinho`; o conteúdo vem de `/carrinho/conteudo`):
   - Fica num cookie assinado com a `app_key` (sem sessões no site público). Guarda só os tamanhos e as quantidades.
   - Preços e stock são sempre lidos da base de dados; as quantidades ficam limitadas ao stock (e a 10 por tamanho).
   - Só aceita alterações vindas do próprio site (Origin/Referer) e o cookie é SameSite=Lax.
   - Funciona com e sem JavaScript.
-- **Ainda por fazer:** finalizar a compra (pagamento e entrega, por decidir), encomendas e a página `/loja`.
+- **Ainda por fazer:** finalizar a compra (pagamento e entrega, por decidir) e encomendas.
 - **Base de dados:** coluna `products.showcase_position`.
+
+## Contas de cliente
+
+Opcionais, em pop-ups na landing (`#conta`, `#nova-password`). Código em `app/customer.php` e `app/views/partials/account.php`.
+
+- **Criar conta:** nome, email e password (mínimo de 10 caracteres) e aceitar a política de privacidade. A conta só fica
+  ativa ao abrir o link enviado por email (48 h). O nome e a password ficam guardados no próprio link e só são aplicados
+  ao confirmar: quem criar uma conta com o email de outra pessoa não fica com acesso a ela.
+- **Entrar:** email e password (5 falhas por email e 20 por IP em 15 minutos). «Esqueci-me da password» envia um link
+  (1 hora, só serve uma vez). As respostas não revelam se um email tem conta.
+- **Sessão:** cookie com um código aleatório (na base de dados só o SHA-256, tabela `customer_sessions`), 30 dias renovados
+  com o uso. Não usa as sessões do PHP (as do painel têm outras regras). Mudar a password termina as outras sessões.
+- **Área de cliente:** dados (nome e telefone), encomendas (vazio até haver encomendas), carrinho, mudar a password, terminar
+  sessão e apagar a conta (com a password).
+- **Carrinho na conta** (`customers.cart`): ao entrar junta-se ao do dispositivo; ao sair, sai do dispositivo.
+- **Formulário de contacto:** com sessão iniciada vem preenchido.
+- **Sem email configurado**, criar conta e recuperar a password aparecem como «em breve».
+- **Testes locais do email:** com `env` = `local` e a variável de ambiente `ADMSC_SMTP_TEST=host:porta`, os emails vão para
+  um servidor SMTP de teste (ex.: `php -S` arrancado com essa variável).
 
 ## Decisões
 

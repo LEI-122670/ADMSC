@@ -7,13 +7,13 @@ declare(strict_types=1);
  * Todos os POST verificam o token CSRF.
  */
 
-require dirname(__DIR__) . '/auth.php';
-require dirname(__DIR__) . '/uploads.php';
+require_once dirname(__DIR__) . '/auth.php';
+require_once dirname(__DIR__) . '/uploads.php';
 require __DIR__ . '/news.php';
 require __DIR__ . '/events.php';
 require __DIR__ . '/products.php';
 require __DIR__ . '/messages.php';
-require dirname(__DIR__) . '/mail.php';
+require_once dirname(__DIR__) . '/mail.php';
 
 session_begin();
 header('X-Frame-Options: DENY');

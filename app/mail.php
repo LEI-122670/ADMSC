@@ -17,6 +17,11 @@ require_once __DIR__ . '/vendor/phpmailer/SMTP.php';
 /** Configuração do envio, ou null se não estiver preenchida. */
 function mail_settings(): ?array
 {
+    // Testes locais: com env 'local' e a variável ADMSC_SMTP_TEST=host:porta, envia para um servidor de teste.
+    $test = getenv('ADMSC_SMTP_TEST');
+    if ((config()['env'] ?? '') === 'local' && is_string($test) && preg_match('/^([\w.-]+):(\d+)$/', $test, $t) === 1) {
+        return ['host' => $t[1], 'port' => (int) $t[2], 'secure' => '', 'user' => 'teste', 'pass' => 'teste', 'from' => 'teste@example.com', 'from_name' => 'ADMSC (teste)'];
+    }
     $m = config()['mail'] ?? [];
     return !empty($m['host']) && !empty($m['user']) && !empty($m['from']) ? $m : null;
 }

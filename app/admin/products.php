@@ -146,7 +146,7 @@ function product_save(?array $product, array $base): never
         $errors['sale_price'] = 'Indique o preço promocional (ou apague as datas).';
     }
 
-    // Lugar na montra da página inicial (1 a SHOWCASE_MAX), ou vazio.
+    // Ordem na loja da página inicial (1 a SHOWCASE_MAX), ou vazio (depois dos outros, por nome).
     $showcase = null;
     if ($v['showcase'] !== '') {
         $showcase = ctype_digit($v['showcase']) ? (int) $v['showcase'] : 0;
@@ -246,10 +246,10 @@ function product_save(?array $product, array $base): never
         $taken->execute([$showcase, $id]);
         $others = $taken->fetchAll(PDO::FETCH_COLUMN);
         if ($others) {
-            $note = ' O lugar ' . $showcase . ' da montra também está com «' . implode('», «', $others) . '» (ficam por ordem alfabética).';
+            $note = ' A posição ' . $showcase . ' também está com «' . implode('», «', $others) . '» (ficam por ordem alfabética).';
         }
         if (!$v['is_active']) {
-            $note .= ' Só aparece na montra quando estiver visível na loja.';
+            $note .= ' Só aparece na loja quando estiver visível.';
         }
     }
     flash('ok', ($product === null ? 'Produto adicionado.' : 'Alterações guardadas.') . $note);

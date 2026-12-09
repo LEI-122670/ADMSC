@@ -3,7 +3,7 @@
   <a class="btn btn--red" href="/admin/loja/novo">Novo produto</a>
 </div>
 <?php if (!$products): ?>
-<p class="adm-empty">Ainda não há produtos. Para um produto aparecer na montra da página inicial, marque-o como visível e escolha o lugar em «Montra da página inicial».</p>
+<p class="adm-empty">Ainda não há produtos. Os produtos visíveis aparecem na loja da página inicial; a ordem escolhe-se em «Ordem na loja».</p>
 <?php else: ?>
 <div class="adm-scroll">
   <table class="adm-table">
@@ -29,7 +29,7 @@
           <?= (int) $p['stock_total'] ?>
           <?php if ((int) $p['sold_out'] > 0): ?><span class="adm-warn"><?= (int) $p['sold_out'] ?> <?= (int) $p['sold_out'] > 1 ? 'tamanhos esgotados' : 'tamanho esgotado' ?></span><?php endif; ?>
         </td>
-        <td><span class="state<?= $p['is_active'] ? ' state--on' : '' ?>"><?= $p['is_active'] ? 'Visível' : 'Oculto' ?></span><?php if ($p['showcase_position'] !== null): ?><span class="adm-muted">Montra: <?= (int) $p['showcase_position'] ?>.º lugar</span><?php endif; ?></td>
+        <td><span class="state<?= $p['is_active'] ? ' state--on' : '' ?>"><?= $p['is_active'] ? 'Visível' : 'Oculto' ?></span><?php if ($p['showcase_position'] !== null): ?><span class="adm-muted">Ordem: <?= (int) $p['showcase_position'] ?>.º</span><?php endif; ?></td>
         <td class="adm-actions"><a class="adm-link" href="/admin/loja/<?= (int) $p['id'] ?>">Editar</a></td>
       </tr>
       <?php endforeach; ?>

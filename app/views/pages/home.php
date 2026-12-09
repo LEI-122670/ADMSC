@@ -10,7 +10,7 @@ $hasHero = asset_exists('img/hero.jpg');
   <div class="hero__photo ph ph--hero">[FOTO — torii ao pôr do sol, a sangrar]</div>
   <?php endif; ?>
   <div class="hero__shade"></div>
-  <div class="hero__band"><span lang="ja">武道</span></div>
+  <div class="hero__band"><img src="<?= e(asset('img/pendao.png')) ?>" alt="" width="240" height="1057"></div>
   <div class="hero__header"><?php partial('header', ['variant' => 'overlay', 'active' => $active]); ?></div>
   <div class="hero__body">
     <div class="hero__copy">
@@ -35,6 +35,41 @@ $hasHero = asset_exists('img/hero.jpg');
       </div>
     </div>
     <div class="ph split__media split__media--tall">[FOTO — treino de grupo no dojo]</div>
+  </section>
+
+  <section class="news-strip" id="noticias">
+    <div class="news-strip__in">
+      <h2 class="h2">Notícias</h2>
+      <div class="news-strip__items" data-rotator="noticias">
+        <?php if ($news): foreach ($news as $i => $n): ?>
+        <a class="news-item<?= $i === 0 ? ' is-active' : '' ?>" href="#noticia-<?= e($n['slug']) ?>" data-slide>
+          <?php if ($n['cover']): ?>
+          <img class="news-item__img" src="<?= e(upload_url($n['cover'])) ?>" alt="" loading="lazy">
+          <?php else: ?>
+          <div class="ph ph--raised news-item__img" aria-hidden="true">ADMSC</div>
+          <?php endif; ?>
+          <div class="news-item__text">
+            <time class="meta" datetime="<?= e(utc_to_local($n['published_at'])->format('Y-m-d')) ?>"><?= e(date_long(utc_to_local($n['published_at']))) ?></time>
+            <h3><?= e($n['title']) ?></h3>
+          </div>
+        </a>
+        <?php endforeach; else: for ($i = 0; $i < 5; $i++): ?>
+        <a class="news-item<?= $i === 0 ? ' is-active' : '' ?>" href="#noticias-todas" data-slide>
+          <div class="ph ph--raised news-item__img">[FOTO]</div>
+          <div class="news-item__text">
+            <span class="meta">[DATA]</span>
+            <h3>[TÍTULO DA NOTÍCIA <?= $i + 1 ?>]</h3>
+          </div>
+        </a>
+        <?php endfor; endif; ?>
+      </div>
+      <div class="news-strip__side">
+        <div class="news-strip__dots" data-rotator="noticias" aria-hidden="true">
+          <?php for ($i = 0, $dots = $news ? count($news) : 5; $i < $dots; $i++): ?><span<?= $i === 0 ? ' class="is-active"' : '' ?> data-slide></span><?php endfor; ?>
+        </div>
+        <a class="news-strip__all" href="#noticias-todas">Ver todas</a>
+      </div>
+    </div>
   </section>
 
   <section class="highlights">
@@ -116,6 +151,7 @@ $hasHero = asset_exists('img/hero.jpg');
           <div class="belt__intro" id="kenpo">
             <h3><span lang="ja">拳法</span> Kenpo</h3>
             <p><?= e($c['kenpo_texto']) ?></p>
+            <a class="belt__more" href="#modalidade-kenpo">Saber mais sobre Kenpo</a>
           </div>
           <ul class="belt__rows">
             <?php foreach ($kenpoStripes as $i => $s): ?>
@@ -129,6 +165,7 @@ $hasHero = asset_exists('img/hero.jpg');
           <div class="belt__intro" id="jujitsu">
             <h3><span lang="ja">柔術</span> Ju-Jitsu</h3>
             <p><?= e($c['jujitsu_texto']) ?></p>
+            <a class="belt__more" href="#modalidade-ju-jitsu">Saber mais sobre Ju-Jitsu</a>
           </div>
           <p class="belt__tag" style="--y:<?= $tagY ?>;--i:0"><strong>Kuroishi Ryu Bujutsu</strong> <span>linha</span></p>
           <ul class="belt__rows">
@@ -299,41 +336,6 @@ $hasHero = asset_exists('img/hero.jpg');
    </div>
   </section>
 
-  <section class="news-strip" id="noticias">
-    <div class="news-strip__in">
-      <h2 class="h2">Notícias</h2>
-      <div class="news-strip__items" data-rotator="noticias">
-        <?php if ($news): foreach ($news as $i => $n): ?>
-        <a class="news-item<?= $i === 0 ? ' is-active' : '' ?>" href="/noticias/<?= e($n['slug']) ?>" data-slide>
-          <?php if ($n['cover']): ?>
-          <img class="news-item__img" src="<?= e(upload_url($n['cover'])) ?>" alt="" loading="lazy">
-          <?php else: ?>
-          <div class="ph ph--raised news-item__img" aria-hidden="true">ADMSC</div>
-          <?php endif; ?>
-          <div class="news-item__text">
-            <time class="meta" datetime="<?= e(utc_to_local($n['published_at'])->format('Y-m-d')) ?>"><?= e(date_long(utc_to_local($n['published_at']))) ?></time>
-            <h3><?= e($n['title']) ?></h3>
-          </div>
-        </a>
-        <?php endforeach; else: for ($i = 0; $i < 5; $i++): ?>
-        <a class="news-item<?= $i === 0 ? ' is-active' : '' ?>" href="/noticias" data-slide>
-          <div class="ph ph--raised news-item__img">[FOTO]</div>
-          <div class="news-item__text">
-            <span class="meta">[DATA]</span>
-            <h3>[TÍTULO DA NOTÍCIA <?= $i + 1 ?>]</h3>
-          </div>
-        </a>
-        <?php endfor; endif; ?>
-      </div>
-      <div class="news-strip__side">
-        <div class="news-strip__dots" data-rotator="noticias" aria-hidden="true">
-          <?php for ($i = 0, $dots = $news ? count($news) : 5; $i < $dots; $i++): ?><span<?= $i === 0 ? ' class="is-active"' : '' ?> data-slide></span><?php endfor; ?>
-        </div>
-        <a class="news-strip__all" href="/noticias">Ver todas</a>
-      </div>
-    </div>
-  </section>
-
   <section class="wrap-section calendar" id="calendario">
     <div class="calendar__main">
       <div class="section-head">
@@ -430,8 +432,8 @@ $hasHero = asset_exists('img/hero.jpg');
 
   <?php
   /* Loja (design L2, «Montra um produto de cada vez»): sem produto escolhido, alternam fotos de atletas com os
-     produtos vestidos; ao escolher um produto aparecem a foto dele, o preço e os tamanhos. Produtos escolhidos no
-     painel (Loja → Montra da página inicial). Sem JavaScript, as miniaturas levam à loja. */
+     produtos vestidos; ao escolher um produto aparecem a foto dele, o preço e os tamanhos. Mostra todos os produtos
+     visíveis (primeiro os que têm ordem definida no painel). O carrinho abre num pop-up (#carrinho). */
   $shots = $c['fotos_montra'];
   $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
   ?>
@@ -454,7 +456,7 @@ $hasHero = asset_exists('img/hero.jpg');
     <div class="store__panel">
       <div class="store__top">
         <h2 class="store__title">Loja</h2>
-        <a class="store__cart" href="/carrinho">Carrinho · <strong data-cart-count><?= cart_count() ?></strong></a>
+        <a class="store__cart" href="#carrinho">Carrinho · <strong data-cart-count><?= cart_count() ?></strong></a>
       </div>
       <div class="store__info" aria-live="polite">
         <div class="store__intro" data-store-intro>
@@ -476,7 +478,7 @@ $hasHero = asset_exists('img/hero.jpg');
       <div class="store__thumbs">
         <?php if ($showcase): ?>
         <?php foreach ($showcase as $i => $p): ?>
-        <a class="store__thumb" href="/loja" role="button" aria-pressed="false" data-store-pick="<?= $i ?>" aria-label="<?= e($p['name']) ?>">
+        <a class="store__thumb" href="#loja" role="button" aria-pressed="false" data-store-pick="<?= $i ?>" aria-label="<?= e($p['name']) ?>">
           <?php if ($p['image'] !== null): ?><img src="<?= e($p['image']) ?>" alt="" loading="lazy"><?php else: ?><span class="ph">[FOTO]</span><?php endif; ?>
         </a>
         <?php endforeach; ?>
@@ -484,7 +486,6 @@ $hasHero = asset_exists('img/hero.jpg');
         <?php for ($i = 1; $i <= 4; $i++): ?><span class="store__thumb store__thumb--ph ph">[PRODUTO <?= $i ?>]</span><?php endfor; ?>
         <?php endif; ?>
       </div>
-      <a class="store__all" href="/loja">Ver toda a loja</a>
     </div>
     <script type="application/json" data-store-data><?= json_encode($showcase, $jsonFlags) ?></script>
   </section>
@@ -528,4 +529,97 @@ $hasHero = asset_exists('img/hero.jpg');
       </form>
     </div>
   </section>
+
+  <?php /* ---------------- Pop-ups (o site é uma só página) ---------------- */ ?>
+  <dialog class="modal modal--cart" id="carrinho" aria-labelledby="carrinho-title">
+    <div class="modal__head">
+      <h2 id="carrinho-title">Carrinho</h2>
+      <a class="modal__close" href="#loja" data-modal-close aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+    <div class="cart-body" data-cart-body>
+      <?php partial('cart-body', ['cart' => $cart]); ?>
+    </div>
+  </dialog>
+
+  <?php partial('account', ['customer' => $customer, 'account' => $account, 'c' => $c]); ?>
+
+  <dialog class="modal modal--wide" id="noticias-todas" aria-labelledby="noticias-todas-title">
+    <div class="modal__head">
+      <h2 id="noticias-todas-title">Notícias</h2>
+      <a class="modal__close" href="#noticias" data-modal-close aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+    <?php if (!$allNews): ?>
+    <p class="modal__text">Ainda não há notícias publicadas.</p>
+    <?php else: ?>
+    <ul class="news-list">
+      <?php foreach ($allNews as $n): $date = utc_to_local($n['published_at']); ?>
+      <li>
+        <a class="news-card" href="#noticia-<?= e($n['slug']) ?>">
+          <?php if ($n['cover']): ?>
+          <img class="news-card__img" src="<?= e(upload_url($n['cover'])) ?>" alt="" loading="lazy">
+          <?php else: ?>
+          <div class="ph ph--raised news-card__img" aria-hidden="true">ADMSC</div>
+          <?php endif; ?>
+          <time class="meta" datetime="<?= e($date->format('Y-m-d')) ?>"><?= e(date_long($date)) ?></time>
+          <h3><?= e($n['title']) ?></h3>
+          <p><?= e(excerpt($n['body'])) ?></p>
+        </a>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+  </dialog>
+
+  <?php foreach ($allNews as $n): $date = utc_to_local($n['published_at']); $imgs = $n['images']; $cover = array_shift($imgs); ?>
+  <dialog class="modal modal--article" id="noticia-<?= e($n['slug']) ?>" aria-labelledby="noticia-<?= e($n['slug']) ?>-title">
+    <div class="modal__head">
+      <div>
+        <time class="meta" datetime="<?= e($date->format('Y-m-d')) ?>"><?= e(date_long($date)) ?></time>
+        <h2 id="noticia-<?= e($n['slug']) ?>-title"><?= e($n['title']) ?></h2>
+      </div>
+      <a class="modal__close" href="#noticias" data-modal-close aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+    <?php if ($cover): ?><img class="article__cover" src="<?= e(upload_url($cover)) ?>" alt="" loading="lazy"><?php endif; ?>
+    <div class="article__body"><?= paragraphs($n['body']) ?></div>
+    <?php if ($imgs): ?>
+    <ul class="article__gallery">
+      <?php foreach ($imgs as $img): ?>
+      <li><a href="<?= e(upload_url($img)) ?>" target="_blank" rel="noopener"><img src="<?= e(upload_url($img)) ?>" alt="" loading="lazy"><span class="sr-only">Abrir foto em tamanho grande</span></a></li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+    <p class="modal__foot"><a class="news-strip__all" href="#noticias-todas">Todas as notícias</a></p>
+  </dialog>
+  <?php endforeach; ?>
+
+  <?php foreach ($c['modalidades'] as $url => $m): $mid = 'modalidade-' . basename($url); ?>
+  <dialog class="modal modal--wide" id="<?= e($mid) ?>" aria-labelledby="<?= e($mid) ?>-title">
+    <div class="modal__head">
+      <h2 id="<?= e($mid) ?>-title"><?= e($m['nome']) ?></h2>
+      <a class="modal__close" href="#modalidades" data-modal-close aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+    <div class="mod">
+      <div class="mod__intro">
+        <div class="prose">
+          <?php foreach ($m['texto'] as $p): ?><p><?= e($p) ?></p><?php endforeach; ?>
+        </div>
+        <div class="ph mod__photo"><?= e($m['foto']) ?></div>
+      </div>
+      <div class="modal__group">
+        <h3>Benefícios da prática</h3>
+        <ul>
+          <?php foreach ($m['beneficios'] as [$t, $d]): ?><li><strong><?= e($t) ?></strong> — <?= e($d) ?></li><?php endforeach; ?>
+        </ul>
+      </div>
+      <div class="modal__group">
+        <h3>Classes disponíveis</h3>
+        <?php if ($m['classes_intro']): ?><p class="modal__text"><?= e($m['classes_intro']) ?></p><?php endif; ?>
+        <ul>
+          <?php foreach ($m['classes'] as $classe): ?><li class="mod__class"><strong><?= e($classe) ?></strong><span>[IDADES] · [HORÁRIO]</span></li><?php endforeach; ?>
+        </ul>
+      </div>
+      <a class="btn btn--red" href="#contactos" data-modal-close="go">Inscreve-te</a>
+    </div>
+  </dialog>
+  <?php endforeach; ?>
 </main>

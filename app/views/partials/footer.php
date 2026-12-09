@@ -23,9 +23,9 @@
       </div>
       <nav class="site-footer__nav" aria-label="Rodapé">
         <a href="/#modalidades">Modalidades</a>
-        <a href="/noticias">Notícias</a>
+        <a href="/#noticias">Notícias</a>
         <a href="/#calendario">Calendário</a>
-        <a href="/loja">Loja</a>
+        <a href="/#loja">Loja</a>
         <a href="/#faq">Perguntas frequentes</a>
       </nav>
     </div>

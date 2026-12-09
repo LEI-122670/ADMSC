@@ -29,10 +29,24 @@ CREATE TABLE customers (
     email_verified_at DATETIME NULL,
     privacy_accepted_at DATETIME NOT NULL,        -- consentimento RGPD no registo
     last_login_at DATETIME NULL,
+    cart TEXT NULL,                               -- carrinho guardado na conta (JSON: tamanho => quantidade)
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_customers_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sessões dos clientes (cookie com um código aleatório; aqui só o SHA-256). 30 dias, renovados com o uso.
+CREATE TABLE customer_sessions (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    customer_id INT UNSIGNED NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_customer_sessions_hash (token_hash),
+    KEY ix_customer_sessions_customer (customer_id),
+    CONSTRAINT fk_customer_sessions_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Pedidos de reposição de password e de confirmação de email.
@@ -45,6 +59,7 @@ CREATE TABLE account_tokens (
     token_hash CHAR(64) NOT NULL,
     expires_at DATETIME NOT NULL,
     used_at DATETIME NULL,
+    payload TEXT NULL,                            -- registo: nome e password escolhidos (só aplicados ao confirmar o email)
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_account_tokens_hash (token_hash),
@@ -120,7 +135,7 @@ CREATE TABLE products (
     sale_starts_on DATE NULL,                     -- NULL = desde já
     sale_ends_on DATE NULL,                       -- NULL = sem fim
     is_active TINYINT(1) NOT NULL DEFAULT 0,      -- visível na loja
-    showcase_position TINYINT UNSIGNED NULL,      -- lugar na montra da página inicial (1 a 6); NULL = não aparece
+    showcase_position TINYINT UNSIGNED NULL,      -- ordem na loja da página inicial (1 a 12); NULL = depois dos outros, por nome
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

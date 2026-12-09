@@ -10,7 +10,8 @@ declare(strict_types=1);
  * Finalizar a compra (pagamento e entrega) fica para quando estiverem decididos.
  */
 
-const SHOWCASE_MAX = 6;
+const SHOWCASE_MAX = 12;         // lugares de ordem no painel
+const SHOWCASE_LIMIT = 40;       // produtos na montra (as miniaturas deslizam)
 const CART_COOKIE = 'admsc_carrinho';
 const CART_MAX_LINES = 20;
 const CART_MAX_QTY = 10;           // por tamanho
@@ -18,16 +19,16 @@ const CART_DAYS = 30;
 
 /* ---------- Montra ---------- */
 
-/** Produtos escolhidos no painel para a montra (visíveis, pela ordem definida), com tamanhos e foto. */
+/** Produtos da montra: todos os visíveis, primeiro os que têm ordem definida no painel, depois por nome. */
 function showcase_products(): array
 {
     $products = db()->query(
         'SELECT p.*,
                 (SELECT path FROM product_images i WHERE i.product_id = p.id ORDER BY sort_order, id LIMIT 1) AS cover
          FROM products p
-         WHERE p.is_active = 1 AND p.showcase_position IS NOT NULL
-         ORDER BY p.showcase_position, p.name
-         LIMIT ' . SHOWCASE_MAX
+         WHERE p.is_active = 1
+         ORDER BY p.showcase_position IS NULL, p.showcase_position, p.name
+         LIMIT ' . SHOWCASE_LIMIT
     )->fetchAll();
     if (!$products) {
         return [];
@@ -75,8 +76,12 @@ function cart_read(): array
     return array_slice($cart, 0, CART_MAX_LINES, true);
 }
 
-function cart_write(array $cart): void
+/** Grava o carrinho no cookie e, com sessão de cliente iniciada, também na conta ($account = false: só o cookie). */
+function cart_write(array $cart, bool $account = true): void
 {
+    if ($account && function_exists('customer_save_cart')) {
+        customer_save_cart($cart);
+    }
     $opts = ['path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https_request()];
     if (!$cart) {
         setcookie(CART_COOKIE, '', ['expires' => time() - 3600] + $opts);

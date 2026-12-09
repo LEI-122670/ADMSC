@@ -18,20 +18,26 @@ function published_news(int $limit, int $offset = 0): array
     return $st->fetchAll();
 }
 
-function published_news_count(): int
+/**
+ * Notícias publicadas para os pop-ups da página (o site é uma só página): as mais recentes, cada uma com todas as
+ * fotos (em 'images', pela ordem). Duas consultas, seja qual for o número de notícias.
+ */
+function news_for_popups(int $limit): array
 {
-    return (int) db()->query('SELECT COUNT(*) FROM news WHERE published_at IS NOT NULL')->fetchColumn();
-}
-
-function published_news_by_slug(string $slug): ?array
-{
-    $st = db()->prepare('SELECT id, slug, title, body, published_at FROM news WHERE slug = ? AND published_at IS NOT NULL');
-    $st->execute([$slug]);
-    $news = $st->fetch();
+    $news = published_news($limit);
     if (!$news) {
-        return null;
+        return [];
     }
-    $news['images'] = images_of('news', (int) $news['id']);
+    $ids = array_column($news, 'id');
+    $st = db()->prepare('SELECT news_id, path FROM news_images WHERE news_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY sort_order, id');
+    $st->execute($ids);
+    $images = [];
+    foreach ($st->fetchAll() as $img) {
+        $images[$img['news_id']][] = $img['path'];
+    }
+    foreach ($news as &$n) {
+        $n['images'] = $images[$n['id']] ?? [];
+    }
     return $news;
 }
 
