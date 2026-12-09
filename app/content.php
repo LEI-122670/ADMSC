@@ -120,6 +120,19 @@ return [
         ['Os atletas têm seguro desportivo?', '[A PREENCHER]'],
     ],
 
+    /* Página /trocas-e-devolucoes. Proposta de texto: rever com a direção antes de publicar. */
+    'trocas_devolucoes' => [
+        ['A quem se aplica', 'Estas condições aplicam-se às compras feitas na loja do site da ADMSC. O pagamento é feito por transferência bancária e as encomendas são levantadas na academia, em ' . $morada1 . ', ' . $morada2 . '. Não fazemos envios.'],
+        ['Desistir da compra (14 dias)', "Nas compras feitas no site, tens 14 dias, a contar do dia em que levantas a encomenda, para desistir da compra sem teres de indicar o motivo (Decreto-Lei n.º 24/2014).\n\nPara isso, envia-nos um email para associacaodesportivamarcialsc@gmail.com com o número da encomenda (ex.: ADMSC-00012) e os artigos que queres devolver. Depois, entrega os artigos na academia nos 14 dias seguintes. Como a devolução é feita na academia, não tem custos."],
+        ['Trocas de tamanho', 'Podes trocar um artigo por outro tamanho nos 14 dias a seguir ao levantamento, na academia, desde que o artigo esteja por usar, com as etiquetas e na embalagem original. A troca depende de haver stock do tamanho pretendido; se não houver, podes optar pela devolução e pelo reembolso.'],
+        ['Estado dos artigos devolvidos', 'Os artigos devem ser devolvidos por usar, com as etiquetas e na embalagem original. Se um artigo for devolvido usado ou danificado para além do necessário para o experimentar, podemos descontar ao reembolso a perda de valor.'],
+        ['Reembolsos', 'O reembolso é feito por transferência bancária, para o IBAN que nos indicares, no prazo de 14 dias a contar do dia em que nos comunicas a desistência. Podemos aguardar a entrega dos artigos na academia antes de fazer o reembolso.'],
+        ['Encomendas por pagar ou por levantar', "Se ainda não pagaste, não precisas de fazer nada: a encomenda é cancelada automaticamente se o pagamento não chegar em 5 dias úteis. Se já pagaste e queres cancelar antes de levantar, envia-nos um email com o número da encomenda e devolvemos o valor pago nos 14 dias seguintes."],
+        ['Artigos com defeito', 'Os artigos têm a garantia legal de conformidade de 3 anos (Decreto-Lei n.º 84/2021). Se um artigo tiver defeito, fala connosco por email, com o número da encomenda e, se possível, uma fotografia. Conforme o caso, reparamos, trocamos o artigo, reduzimos o preço ou devolvemos o valor pago.'],
+        ['Exceções', 'Não aceitamos a devolução de artigos feitos por medida ou personalizados a teu pedido (por exemplo, com nome bordado), exceto se tiverem defeito.'],
+        ['Reclamações', "Podes apresentar reclamação no Livro de Reclamações Eletrónico (www.livroreclamacoes.pt).\n\nEm caso de litígio, podes recorrer a uma entidade de resolução alternativa de litígios de consumo: [A PREENCHER — centro de arbitragem competente para a zona de Samora Correia]."],
+    ],
+
     'venha_treinar' => 'Visita as nossas instalações e conhece de perto a nossa escola. O nosso empenho reside em proporcionar um ambiente seguro, profissional e focado no crescimento desportivo e pessoal de cada atleta.',
 
     'modalidades' => [

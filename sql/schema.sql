@@ -148,7 +148,7 @@ CREATE TABLE product_variants (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     product_id INT UNSIGNED NOT NULL,
     label VARCHAR(40) NOT NULL,                   -- ex.: S, M, 140 cm, Único
-    stock INT UNSIGNED NOT NULL DEFAULT 0,        -- desconta em transação quando a encomenda é paga
+    stock INT UNSIGNED NOT NULL DEFAULT 0,        -- reservado (descontado) quando se faz a encomenda
     sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     PRIMARY KEY (id),
     UNIQUE KEY uq_product_variants_label (product_id, label),
@@ -167,7 +167,62 @@ CREATE TABLE product_images (
     CONSTRAINT fk_product_images_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Encomendas e pagamentos entram na Fase 3/4.
+-- Encomendas (Fase 3). Pagamento só por transferência bancária e levantamento na academia.
+-- O stock é reservado (descontado) quando a encomenda é feita e volta ao stock se for cancelada.
+-- Os dados do cliente ficam copiados na encomenda: apagar a conta não apaga as encomendas (prazo legal).
+CREATE TABLE orders (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    customer_id INT UNSIGNED NULL,                -- conta de cliente; NULL = compra sem conta (ou conta apagada)
+    access_hash CHAR(64) NOT NULL,                -- SHA-256 do código do link da encomenda (enviado por email)
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    phone VARCHAR(30) NOT NULL,
+    notes TEXT NULL,                              -- observações do cliente
+    total_cents INT UNSIGNED NOT NULL,
+    status ENUM('awaiting_payment','proof_received','paid','ready','collected','cancelled') NOT NULL DEFAULT 'awaiting_payment',
+    pay_holder VARCHAR(160) NOT NULL,             -- titular e IBAN mostrados ao cliente (ficam como estavam nesse dia)
+    pay_iban VARCHAR(40) NOT NULL,
+    pay_by DATETIME NOT NULL,                     -- fim do prazo de pagamento (5 dias úteis), UTC
+    proof_path VARCHAR(255) NULL,                 -- comprovativo, em storage/comprovativos/ (fora de public_html)
+    proof_name VARCHAR(160) NULL,                 -- nome original do ficheiro
+    proof_at DATETIME NULL,
+    paid_at DATETIME NULL,
+    ready_at DATETIME NULL,
+    collected_at DATETIME NULL,
+    cancelled_at DATETIME NULL,
+    cancel_reason VARCHAR(255) NULL,
+    consent_at DATETIME NOT NULL,                 -- aceitou os termos, trocas e devoluções e a política de privacidade
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_orders_access (access_hash),
+    KEY ix_orders_status (status, pay_by),
+    KEY ix_orders_customer (customer_id),
+    CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Artigos de cada encomenda (nome, tamanho e preço copiados no momento da compra).
+CREATE TABLE order_items (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    order_id INT UNSIGNED NOT NULL,
+    variant_id INT UNSIGNED NULL,                 -- para devolver o stock ao cancelar; NULL se o tamanho foi apagado
+    product_name VARCHAR(160) NOT NULL,
+    variant_label VARCHAR(40) NOT NULL,
+    unit_cents INT UNSIGNED NOT NULL,
+    qty SMALLINT UNSIGNED NOT NULL,
+    PRIMARY KEY (id),
+    KEY ix_order_items_order (order_id),
+    CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+    CONSTRAINT fk_order_items_variant FOREIGN KEY (variant_id) REFERENCES product_variants (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Definições editáveis no painel (pagamento por transferência, levantamento, email de avisos).
+CREATE TABLE settings (
+    name VARCHAR(60) NOT NULL,
+    value TEXT NOT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Mensagens do formulário de contacto. Também são enviadas por email à associação (se o SMTP estiver configurado).
 -- Não se guarda o IP: os limites de envio usam rate_limits (com o IP resumido), que se limpa ao fim de um dia.

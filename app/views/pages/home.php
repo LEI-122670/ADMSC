@@ -541,7 +541,9 @@ $hasHero = asset_exists('img/hero.jpg');
     </div>
   </dialog>
 
-  <?php partial('account', ['customer' => $customer, 'account' => $account, 'c' => $c]); ?>
+  <?php partial('account', ['customer' => $customer, 'account' => $account, 'myOrders' => $myOrders, 'c' => $c]); ?>
+
+  <?php if ($orderAsked): partial('order', ['order' => $order, 'orderNote' => $orderNote, 'shop' => $shop, 'c' => $c]); endif; ?>
 
   <dialog class="modal modal--wide" id="noticias-todas" aria-labelledby="noticias-todas-title">
     <div class="modal__head">

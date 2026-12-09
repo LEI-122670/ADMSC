@@ -14,6 +14,10 @@
     <strong><?= $stats['unread'] ?></strong>
     <span>Mensagens por ler</span>
   </a>
+  <a class="adm-stat<?= $stats['orders'] ? ' adm-stat--alert' : '' ?>" href="/admin/encomendas?estado=por-tratar">
+    <strong><?= $stats['orders'] ?></strong>
+    <span>Encomendas por tratar</span>
+  </a>
   <a class="adm-stat" href="/admin/loja">
     <strong><?= $stats['products'] ?></strong>
     <span>Produtos visíveis na loja</span>

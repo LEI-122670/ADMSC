@@ -2,7 +2,7 @@
 /*
  * Pop-up da conta (#conta). Sem sessão: separadores Entrar / Criar conta / Recuperar a password (funcionam só com
  * CSS, por isso também sem JavaScript). Com sessão: área de cliente.
- * Espera $customer (ou null), $account (['notice', 'mail', 'reset']) e $c (conteúdos).
+ * Espera $customer (ou null), $account (['notice', 'mail', 'reset']), $myOrders e $c (conteúdos).
  */
 $icon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 $note = $account['notice'];
@@ -72,7 +72,19 @@ $note = $account['notice'];
 
     <section class="acc-sec">
       <h3>Encomendas</h3>
+      <?php if (!$myOrders): ?>
       <p class="modal__text">Ainda não tens encomendas.</p>
+      <?php else: ?>
+      <ul class="acc-orders">
+        <?php foreach ($myOrders as $o): ?>
+        <li>
+          <a href="/?encomenda=<?= (int) $o['id'] ?>#encomenda"><?= e(order_ref($o['id'])) ?></a>
+          <span class="form-note"><?= e(date_long(utc_to_local($o['created_at']))) ?> · <?= e(money((int) $o['total_cents'])) ?></span>
+          <span class="order-state order-state--<?= e($o['status']) ?>"><?= e(ORDER_STATUS[$o['status']]) ?></span>
+        </li>
+        <?php endforeach; ?>
+      </ul>
+      <?php endif; ?>
     </section>
 
     <section class="acc-sec">
@@ -97,7 +109,7 @@ $note = $account['notice'];
     <details class="acc-sec acc-more acc-danger">
       <summary>Apagar a conta</summary>
       <form class="acc-form" method="post" action="/conta/apagar" data-account novalidate data-confirm="Apagar a conta? Esta ação não pode ser desfeita.">
-        <p class="modal__text">Apaga a conta e os dados guardados (nome, email, telefone e carrinho). Não pode ser desfeito.</p>
+        <p class="modal__text">Apaga a conta e os dados guardados (nome, email, telefone e carrinho). Não pode ser desfeito. As encomendas feitas ficam guardadas pela associação durante o prazo legal, sem ligação à conta.</p>
         <label class="fld">Password<input type="password" name="password" autocomplete="current-password" required maxlength="200" data-field="apagar_password"></label>
         <button class="btn btn--line" type="submit">Apagar a conta</button>
         <p class="form-note" role="status" data-account-status></p>

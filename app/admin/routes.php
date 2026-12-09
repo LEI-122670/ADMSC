@@ -13,6 +13,7 @@ require __DIR__ . '/news.php';
 require __DIR__ . '/events.php';
 require __DIR__ . '/products.php';
 require __DIR__ . '/messages.php';
+require __DIR__ . '/orders.php';
 require_once dirname(__DIR__) . '/mail.php';
 
 session_begin();
@@ -125,6 +126,8 @@ function posted_ids(string $key): array
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $sub = substr($path, strlen('/admin')) ?: '/';
+// /admin/encomendas/12/ → /admin/encomendas/12
+$sub = $sub !== '/' ? rtrim($sub, '/') : $sub;
 
 if ($method === 'POST') {
     // Se o envio ultrapassar o post_max_size do PHP, $_POST chega vazio.
@@ -177,6 +180,7 @@ if ($sub === '/') {
             'upcoming' => $count("SELECT COUNT(*) FROM events WHERE COALESCE(ends_on, starts_on) >= '" . date('Y-m-d') . "'"),
             'products' => $count('SELECT COUNT(*) FROM products WHERE is_active = 1'),
             'unread' => messages_unread(),
+            'orders' => orders_to_handle(),
             'sold_out' => $count('SELECT COUNT(*) FROM product_variants v JOIN products p ON p.id = v.product_id WHERE p.is_active = 1 AND v.stock = 0'),
         ],
     ]);
@@ -212,6 +216,9 @@ if (str_starts_with($sub, '/eventos')) {
 }
 if (str_starts_with($sub, '/mensagens')) {
     messages_routes(substr($sub, strlen('/mensagens')) ?: '/', $method, $base);
+}
+if (str_starts_with($sub, '/encomendas')) {
+    orders_routes(substr($sub, strlen('/encomendas')) ?: '/', $method, $base);
 }
 if (str_starts_with($sub, '/loja')) {
     products_routes(substr($sub, strlen('/loja')) ?: '/', $method, $base);

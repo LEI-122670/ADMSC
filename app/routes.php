@@ -147,6 +147,47 @@ if (str_starts_with($path, '/conta/')) {
     redirect($action === 'repor' && !$result['ok'] ? '/?repor=' . rawurlencode(customer_post('codigo', 64)) . '#nova-password' : $go);
 }
 
+// Encomendas: finalizar a compra (no pop-up do carrinho) e enviar o comprovativo (no pop-up #encomenda).
+// Com JavaScript respondem em JSON (como as da conta); sem JavaScript voltam à landing com o aviso.
+$orderNotice = static function (?string $text): void {
+    if ($text !== null && $text !== '') {
+        setcookie('admsc_aviso_encomenda', $text, ['expires' => time() + 60, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https_request()]);
+    }
+};
+if ($path === '/encomenda/criar' || $path === '/encomenda/comprovativo') {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        redirect('/#carrinho');
+    }
+    $creating = $path === '/encomenda/criar';
+    $key = customer_post('encomenda', 64);
+    if ($_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        $result = customer_result(false, ['comprovativo' => 'O ficheiro é demasiado grande (máximo 8 MB).']);
+    } elseif (!same_site_request()) {
+        $result = customer_result(false, ['_form' => 'O pedido não é válido. Recarrega a página e tenta outra vez.']);
+    } else {
+        $me = try_db(static fn () => current_customer(), null);
+        $result = try_db(
+            static fn () => $creating ? order_create($me) : order_upload_proof($key, $me),
+            customer_result(false, ['_form' => 'Não foi possível concluir. Tenta mais tarde.'])
+        );
+    }
+    $back = $creating ? '/#carrinho' : ($key !== '' ? '/?encomenda=' . rawurlencode($key) . '#encomenda' : '/');
+    if (!empty($result['go'])) {
+        $result['reload'] = true;                         // a página recarrega com o pop-up da encomenda aberto
+        $orderNotice($result['message']);
+    }
+    if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
+        $jsonOut($result, $result['ok'] ? 200 : 422);
+    }
+    if (!$result['ok']) {
+        $errors = $result['errors'];
+        $text = $errors['_form'] ?? ($errors ? reset($errors) : 'Não foi possível concluir.');
+        $creating ? setcookie('admsc_aviso', $text, ['expires' => time() + 60, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https_request()]) : $orderNotice($text);
+    }
+    header('Referrer-Policy: no-referrer');
+    redirect($result['go'] ?? $back);
+}
+
 // Formulário de contacto. Com JavaScript, responde em JSON e a página não recarrega; sem JavaScript, volta à
 // landing (com os erros, ou com a confirmação).
 $contactForm = null;
@@ -182,13 +223,25 @@ if ($path === '/') {
         setcookie('admsc_aviso_conta', '', ['expires' => time() - 3600, 'path' => '/']);
     }
     $repor = $_GET['repor'] ?? null;
-    if (is_string($repor)) {
+    $encomenda = $_GET['encomenda'] ?? null;
+    if (is_string($repor) || is_string($encomenda)) {
         header('Referrer-Policy: no-referrer');            // o código do link não sai para outros sites
+    }
+    try_db(static fn () => orders_expire(), null);       // cancela as encomendas cujo prazo de pagamento passou
+    $order = is_string($encomenda) ? try_db(static fn () => order_for_view($encomenda, $me), null) : null;
+    $orderNote = $_COOKIE['admsc_aviso_encomenda'] ?? '';
+    if (is_string($orderNote) && $orderNote !== '') {
+        setcookie('admsc_aviso_encomenda', '', ['expires' => time() - 3600, 'path' => '/']);
     }
     // Formulário de contacto: com sessão iniciada, vem preenchido com os dados da conta.
     $contactValues = $contactForm['values'] ?? ($me ? ['nome' => $me['name'], 'email' => $me['email'], 'telefone' => (string) $me['phone']] : []);
     render('home', $base + [
         'customer' => $me,
+        'order' => $order,
+        'orderAsked' => is_string($encomenda),
+        'orderNote' => is_string($orderNote) ? mb_substr($orderNote, 0, 300) : '',
+        'myOrders' => $me ? try_db(static fn () => orders_for_customer((int) $me['id']), []) : [],
+        'shop' => try_db(static fn () => shop_settings() + ['open' => checkout_open()], ['open' => false]),
         'account' => [
             'notice' => is_string($notice) ? mb_substr($notice, 0, 300) : '',
             'mail' => mail_settings() !== null,
@@ -216,6 +269,7 @@ if ($path === '/') {
         'description' => $legal[$path] . ' da ADMSC.',
         'heading' => $legal[$path],
         'body' => '[A PREENCHER]',
+        'sections' => $path === '/trocas-e-devolucoes' ? $content_data['trocas_devolucoes'] : [],
     ]);
 } else {
     render('simple', $base + [

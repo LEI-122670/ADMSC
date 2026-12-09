@@ -7,3 +7,6 @@ public_html/uploads/*
 # Cópias de versões de design (locais)
 .versoes/
 node_modules/
+
+# Comprovativos de pagamento (dados financeiros; fora de public_html)
+storage/

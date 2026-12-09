@@ -29,7 +29,7 @@ function mail_settings(): ?array
 /**
  * Envia um email de texto.
  *
- * @param array{to:string, subject:string, body:string, reply_to?:string, reply_name?:string} $mail
+ * @param array{to:string, subject:string, body:string, reply_to?:string, reply_name?:string, attachments?:list<array{0:string,1:string}>} $mail
  * @param array|null $settings  para testes; por omissão, app/config.php
  */
 function send_mail(array $mail, ?array $settings = null): bool
@@ -59,6 +59,11 @@ function send_mail(array $mail, ?array $settings = null): bool
         $m->Subject = $mail['subject'];
         $m->isHTML(false);
         $m->Body = $mail['body'];
+        foreach ($mail['attachments'] ?? [] as [$file, $name]) {
+            if (is_file($file)) {
+                $m->addAttachment($file, $name);
+            }
+        }
         return $m->send();
     } catch (MailException $e) {
         error_log('ADMSC email: ' . $m->ErrorInfo);

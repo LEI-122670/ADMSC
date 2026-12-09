@@ -1,8 +1,8 @@
 # ADMSC — Ponto de situação (handoff)
 
-Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). Atualizado a 1 de dezembro de 2026 (formulário de contacto feito).
+Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). Atualizado a 9 de dezembro de 2026 (encomendas com pagamento por transferência).
 
-**Resumo.** Os sites públicos de apresentação, o painel da direção, o cinto 3D e o formulário de contacto estão feitos e testados no XAMPP. Do formulário falta só preencher os dados de envio de email. A loja pública, as contas de clientes e a publicação na Hostinger ainda não estão feitos. Há bastante conteúdo por preencher (fotos, FAQ, páginas legais). **O site público é uma só landing page** (sem páginas separadas; tudo em secções e pop-ups), exceto os textos legais e o painel. O último commit é `0a998f9` («loja e formulário de contacto»); a passagem para página única e as contas de cliente ainda não foram commitadas.
+**Resumo.** Os sites públicos de apresentação, o painel da direção, o cinto 3D e o formulário de contacto estão feitos e testados no XAMPP. Do formulário falta só preencher os dados de envio de email. A loja já aceita encomendas (falta o IBAN no painel); falta a publicação na Hostinger. Há bastante conteúdo por preencher (fotos, FAQ, páginas legais). **O site público é uma só landing page** (sem páginas separadas; tudo em secções e pop-ups), exceto os textos legais e o painel. O último commit é `0a998f9` («loja e formulário de contacto»); a passagem para página única e as contas de cliente ainda não foram commitadas.
 
 ---
 
@@ -99,9 +99,10 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
 
 ## 4. O que falta fazer (por prioridade)
 
-### 4.1 Fazer commit (urgente)
-- Nada foi commitado desde `556b8f3` («Painel da direção e correção de bugs»). Ficam por commitar a secção de membros, o calendário com eventos, o cinto 3D, o kimono, as ferramentas em `tools/` e o README.
-- **Decisão pendente:** o modelo original `tools/cinto3d/modelo/kimono.glb` (4,9 MB) vai para o Git se não for ignorado. A alternativa é guardá-lo fora do repositório e ignorá-lo.
+### 4.1 Git
+- O último commit no `main` é `ab9678a` (landing única, contas de cliente, novo pendão). As encomendas ainda não estão commitadas.
+- **Teste preto/branco** (secções alternadas, pedido do chefe): ficou no ramo `teste-preto-branco` (commit `8a2ae1c`); o `main` mantém as cores antigas.
+- O `kimono.glb` original (4,9 MB) já está no Git.
 
 ### 4.2 Formulário de contacto — falta só configurar o email
 - O formulário está feito e testado, incluindo o envio por SMTP com um servidor de teste.
@@ -114,22 +115,24 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
 ### 4.3 Contas de clientes — feitas; falta configurar o email
 - Registo, confirmação por email, entrar, recuperar a password, área de cliente e carrinho na conta estão feitos e testados (com um servidor de email de teste).
 - Criar conta e recuperar a password só funcionam depois de configurar o email (ver 4.2).
-- Quando houver encomendas: mostrá-las na área de cliente e preencher os dados na finalização da compra. Ao apagar uma conta, as encomendas terão de ser guardadas pelo prazo legal.
-- Decisão já tomada: a conta é opcional e também se poderá comprar sem conta.
+- A área de cliente mostra as encomendas (cada uma abre o pop-up da encomenda). Ao apagar a conta, as encomendas ficam guardadas, sem ligação à conta.
 
-### 4.4 Loja pública (Fase 3)
-- Já feito: a loja na landing (todos os produtos) e o carrinho em pop-up (ver 3.1). Não há página de loja nem de produto. Falta:
-  - finalizar a compra, dentro do pop-up do carrinho (o botão «Finalizar compra» está desativado);
-  - tabelas de encomendas, que ainda não existem;
-  - gestão de encomendas no painel;
-  - emails de confirmação;
-  - abatimento de stock na compra.
-- **Por decidir com a associação:**
-  - **método de pagamento** (ex.: MB WAY/Multibanco através de um intermediário, ou transferência);
-  - **envio ou levantamento** no dojo;
-  - **textos de trocas e devoluções**.
-- Na base de dados da Hostinger, a tabela `products` precisa da coluna `showcase_position` (está em `sql/schema.sql`).
-- Também para as contas: coluna `customers.cart`, coluna `account_tokens.payload` e tabela `customer_sessions` (em `sql/schema.sql`).
+### 4.4 Loja — encomendas feitas (9 de dezembro de 2026); falta o IBAN
+- **Decisões da associação:** pagamento só por transferência bancária; titular = nome da associação; prazo de 5 dias úteis; levantamento na academia (sem envios).
+- **Como funciona** (`app/orders.php`, `app/admin/orders.php`):
+  - «Finalizar compra» no pop-up do carrinho: nome, email, telefone, observações e aceitação dos termos/trocas/privacidade. O stock fica reservado logo ao encomendar.
+  - O cliente vê (e recebe por email) titular, IBAN, valor, número da encomenda (`ADMSC-00001`) para o descritivo e o prazo (5 dias úteis, sem fins de semana nem feriados nacionais).
+  - Envia o comprovativo (PDF/JPG/PNG/WebP, 8 MB) no pop-up `#encomenda` (link do email ou área de cliente). Fica em `storage/comprovativos/` (fora de `public_html`, fora do Git) e só se vê no painel.
+  - A gestão recebe email a cada encomenda nova e a cada comprovativo (com o ficheiro em anexo).
+  - Painel → **Encomendas**: confirmar pagamento, pedir outro comprovativo, «pronta para levantar» (email ao cliente com a morada da academia e o horário), «levantada», cancelar (o stock volta). O painel inicial mostra as encomendas por tratar.
+  - Sem pagamento no prazo, a encomenda é cancelada automaticamente e o stock volta (verificado sempre que se abre o site ou o painel).
+- **Falta:**
+  - **IBAN:** preencher em Painel → Encomendas → Pagamento e levantamento. Até lá, «Finalizar compra» fica desativado.
+  - Horário de levantamento (mesma página; opcional).
+  - Configurar o email (4.2): sem ele, as encomendas funcionam mas ninguém recebe avisos.
+  - **Trocas e devoluções:** há uma proposta de texto em `app/content.php` (`trocas_devolucoes`) para a direção rever; falta o centro de arbitragem `[A PREENCHER]`. Termos e privacidade continuam por escrever (devem falar das encomendas e dos comprovativos).
+  - O site não emite faturas/recibos fiscais: se forem precisos, a associação emite-os no seu sistema.
+- **Na base de dados da Hostinger:** criar as tabelas `orders`, `order_items` e `settings` (em `sql/schema.sql`), além das colunas já referidas (`products.showcase_position`, `customers.cart`, `account_tokens.payload`, tabela `customer_sessions`). Criar a pasta `storage/` ao lado de `app/`, com escrita para o PHP.
 
 ### 4.5 Design por fazer (adiado pelo utilizador)
 - FAQ, contactos e rodapé.
@@ -193,6 +196,7 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
 | `app/contact.php`, `app/mail.php`, `app/admin/messages.php` | Formulário de contacto, envio de email, mensagens no painel |
 | `app/shop.php`, `app/views/partials/cart-body.php` | Loja da landing e carrinho (pop-up) |
 | `app/customer.php`, `app/views/partials/account.php` | Contas de cliente (pop-up) |
+| `app/orders.php`, `app/admin/orders.php`, `app/views/partials/order.php` | Encomendas, comprovativos e painel das encomendas |
 | `public_html/assets/css/site.css`, `js/site.js` | Estilos e interações do site |
 | `public_html/assets/css/admin.css`, `js/admin.js` | Estilos e interações do painel |
 | `tools/cinto3d/` | Cinto 3D: `bake.mjs` (animação), `kimono.mjs` (preparação do kimono), `src/` (código do site: `site.js`, `physics.js`, `fabric.js`, `belt.js`) |
