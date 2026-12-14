@@ -15,6 +15,8 @@
 @font-face{font-family:"Yuji Boku";font-display:swap;src:url(../fonts/yuji-boku-102-400-normal.woff2) format("woff2");unicode-range:U+4E94}
 @font-face{font-family:"Yuji Boku";font-display:swap;src:url(../fonts/yuji-boku-103-400-normal.woff2) format("woff2");unicode-range:U+6B66}
 @font-face{font-family:"Yuji Boku";font-display:swap;src:url(../fonts/yuji-boku-114-400-normal.woff2) format("woff2");unicode-range:U+9053}
+/* subconjunto próprio (gerado do YujiBoku-Regular.ttf, OFL): 先 生 段 初 六 七 八 九 十, para os dans dos senseis */
+@font-face{font-family:"Yuji Boku";font-display:swap;src:url(../fonts/yuji-boku-senseis-400-normal.woff2) format("woff2");unicode-range:U+4E03,U+4E5D,U+5148,U+516B,U+516D,U+521D,U+5341,U+6BB5,U+751F}
 
 :root{
   --bg:#0B0B0C;--surface:#151516;--line:#2A2A2C;--line-soft:#1F1F21;--field:#2E2E31;
@@ -112,8 +114,12 @@ main{position:relative;background:var(--bg)}
 .hero__shade{position:absolute;inset:0;background:rgba(11,11,12,.38)}
 /* Fita: começa por baixo do header, alinhada com o logo, e desce até ao fim do hero. */
 .hero{--band-w:136px}
-.hero__band{position:absolute;top:104px;bottom:0;left:var(--edge);width:var(--band-w);background:#000;display:flex;justify-content:center;padding-top:72px}
-.hero__band img{position:relative;width:76px;height:auto;align-self:flex-start}
+.hero__band{position:absolute;top:104px;bottom:0;left:var(--edge);width:var(--band-w);display:flex;justify-content:center;padding-top:72px}
+.hero__band img{position:relative;width:76px;height:auto;align-self:flex-start;transition:opacity .9s ease}
+/* estandarte 3D (por cima do PNG, que desvanece quando o 3D está pronto) */
+.hero__flag{position:absolute;top:16px;left:0;width:100%;aspect-ratio:46/146;opacity:0;transition:opacity .9s ease;pointer-events:none}
+.hero__flag.is-live{opacity:1}
+.hero__flag.is-live~img,.flag3d .hero__band img{opacity:0}
 .hero__header{position:relative;z-index:5}
 .js-header .hero__header{position:fixed;top:0;left:0;right:0;z-index:30}
 .js-header .hero__body{padding-top:88px}
@@ -475,9 +481,6 @@ main{position:relative;background:var(--bg)}
 .upcoming strong{font-size:17px;font-weight:700;line-height:1.3}
 .upcoming span,.upcoming p{font-size:14px;line-height:1.5;color:var(--muted)}
 
-.sensei__name{display:flex;flex-direction:column;gap:8px}
-.sensei__name h3{font-size:26px;font-weight:800;letter-spacing:-.02em}
-.sensei__name span{font-size:15px;color:var(--muted)}
 .ranks{display:flex;flex-direction:column;max-width:620px;border-bottom:1px solid var(--field)}
 
 .modal{width:calc(100% - 40px);max-width:880px;max-height:calc(100dvh - 48px);overflow-y:auto;background:var(--surface);color:var(--text);border:1px solid var(--field);border-top:4px solid var(--red);border-radius:2px;padding:48px}
@@ -559,7 +562,7 @@ a.store__thumb:hover{border-color:var(--muted)}
 .contact .split__text{flex:6 1 560px;gap:32px}
 .contact__data{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px 40px;font-size:15px;line-height:1.6}
 .contact__data>div{display:flex;flex-direction:column;gap:6px;min-width:0}
-.contact__data span,.contact__data a.email{color:var(--muted);text-decoration:none}
+.contact__data span,.contact__data a.email,.contact__data a.contact__tel{color:var(--muted);text-decoration:none}
 .contact__route{align-self:flex-start;min-height:44px;display:inline-flex;align-items:center;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;box-shadow:inset 0 -2px 0 var(--red)}
 .contact__route:hover{color:var(--muted)}
 .social{display:flex;gap:18px}
@@ -814,4 +817,116 @@ form.acc-form:not(.acc-panel){display:flex}
   .acc-orders li{grid-template-columns:minmax(0,1fr) auto}
   .acc-orders .form-note{grid-column:1/-1;grid-row:2}
   .checkout>summary{width:100%}
+}
+
+/* ===== Horários (pop-up #horarios) ===== */
+.sched__table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.sched__table th,.sched__table td{border:1px solid var(--line);padding:16px 10px;text-align:center;vertical-align:middle}
+.sched__table thead th{padding:14px 10px;font-size:13px;font-weight:700;letter-spacing:.04em;background:var(--bg)}
+.sched__table thead th:first-child{width:128px;background:transparent;border-top-color:transparent;border-left-color:transparent}
+.sched__table tbody th{font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sched__table tbody tr{height:96px}
+.sched__class strong,.sched__class small{display:block}
+.sched__class strong{font-size:16px;font-weight:800;letter-spacing:-.01em}
+.sched__class small{margin-top:4px;font-size:12px;color:var(--muted)}
+.sched__class small+strong{margin-top:4px;margin-bottom:0}
+td.sched__class{background:var(--bg)}
+td.sched__class--kenpo{box-shadow:inset 0 3px 0 var(--text)}
+td.sched__class--jujitsu{box-shadow:inset 0 3px 0 var(--red)}
+.sched__off{color:var(--muted);font-size:13px;background:var(--bg)}
+.sched__days{display:none}
+.sched__foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;margin:24px 0 28px}
+.sched__legend{display:flex;gap:20px;font-size:13px;font-weight:600}
+.sched__key{display:inline-flex;align-items:center;gap:8px}
+.sched__key::before{content:"";width:18px;height:3px}
+.sched__key--kenpo::before{background:var(--text)}
+.sched__key--jujitsu::before{background:var(--red)}
+@media (max-width:760px){
+  .sched__table{display:none}
+  .sched__days{display:flex;flex-direction:column;gap:22px}
+  .sched__day h3{font-size:16px;font-weight:700;margin-bottom:10px}
+  .sched__day ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+  .sched__day li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
+  .sched__day li.sched__class--kenpo{box-shadow:inset 3px 0 0 var(--text)}
+  .sched__day li.sched__class--jujitsu{box-shadow:inset 3px 0 0 var(--red)}
+  .sched__time{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+  .sched__day .sched__class strong{font-size:15px}
+}
+/* Fotos verticais nos valores: enquadra os instrutores e os atletas sentados */
+.about__slide[src*="valores-respeito"]{object-position:50% 90%}
+
+/* ---------- Senseis (variação «Linhagem»): palco à esquerda, árvore por dan à direita ---------- */
+.senseis{display:flex;min-height:700px;background:var(--surface)}
+.senseis__stage{order:-1;flex:0 0 52%;min-width:0;position:relative;overflow:hidden;background:#1E1E20;display:flex;align-items:center;justify-content:center;padding:64px 48px 64px var(--edge)}
+.senseis__col{flex:1 1 0;min-width:0;padding:72px var(--edge) 72px 56px}
+.senseis__lead{margin-top:20px;font-size:15px;line-height:1.6;color:var(--muted)}
+.senseis__card:not([hidden]){display:flex;align-items:center;gap:40px;width:100%;max-width:700px}
+.senseis__card.is-in,.senseis__empty.is-in{animation:senseis-in .35s ease both}
+@keyframes senseis-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.senseis__photo{flex:none;width:clamp(170px,19vw,260px);height:auto;aspect-ratio:260/560;object-fit:contain;object-position:50% 100%}
+.senseis__ph{position:relative;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:0;text-align:left;font-size:11px;line-height:1.4;border:1px solid var(--line);padding:14px}
+.senseis__ph svg{position:absolute;left:12%;right:12%;bottom:4%;width:76%;height:auto;fill:#2A2A2D}
+.senseis__info{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:14px}
+.senseis__dan{font-family:"Yuji Boku",serif;font-size:40px;line-height:1;color:var(--red)}
+.senseis__info h3{font-size:clamp(26px,2.4vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.senseis__role{font-size:15px;color:var(--muted)}
+.senseis__info .ranks{margin-top:10px}
+.senseis__info .btn{margin-top:18px}
+.senseis__pinned{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.senseis__pinned[hidden]{display:none}
+.senseis__pinned i{width:8px;height:8px;background:var(--yellow)}
+.senseis__empty:not([hidden]){position:relative;z-index:1;display:flex;align-items:center;gap:18px;max-width:360px;margin-right:auto}
+.senseis__empty p{font-size:15px;line-height:1.6;color:var(--muted)}
+.senseis__arrow{flex:none;color:var(--red)}
+.senseis__bg{position:absolute;right:6%;top:50%;white-space:nowrap;transform:translateY(-50%);writing-mode:vertical-rl;font-family:"Yuji Boku",serif;font-size:min(300px,40vh);line-height:1;color:#fff;opacity:.03;pointer-events:none;user-select:none}
+.senseis__empty[hidden]~.senseis__bg{display:none}
+.senseis__hint--touch{display:none}
+@media (hover:none){.senseis__hint--hover{display:none}.senseis__hint--touch{display:inline}}
+/* árvore */
+.lineage{list-style:none;margin:40px 0 0;padding:0;position:relative}
+.lineage::before{content:"";position:absolute;left:44px;top:6px;bottom:6px;width:1px;background:var(--line)}
+.lineage__dan{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:24px}
+.lineage__dan+.lineage__dan{margin-top:12px}
+.lineage__mark{position:relative;text-align:center;padding-top:14px}
+.lineage__mark b{display:block;font-family:"Yuji Boku",serif;font-weight:400;font-size:20px;line-height:1.2;color:#8A877F;background:var(--surface);padding:2px 0}
+.lineage__mark small{display:block;margin-top:4px;font-size:11px;color:#6F6C66;background:var(--surface)}
+.lineage__names{list-style:none;margin:0;padding:0}
+.lineage__who{display:flex;align-items:flex-start;gap:18px;width:100%;min-height:44px;padding:16px 0 18px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.lineage__who i{flex:none;width:8px;height:8px;margin-top:7px;border:1px solid #6F6C66;transition:background-color .2s,border-color .2s}
+.lineage__who strong{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.lineage__who small{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
+.lineage__dan.top .lineage__who strong{font-size:clamp(20px,1.9vw,24px);font-weight:800}
+.lineage__dan.top .lineage__mark{padding-top:18px}
+.lineage__who:hover strong,.lineage__who.on strong{color:#fff}
+.lineage__who.on i{background:var(--red);border-color:var(--red)}
+.lineage__who.pin i{background:var(--yellow);border-color:var(--yellow)}
+/* pop-up «Descobrir mais» */
+.modal--sensei{max-width:980px;padding:0;display:none}
+.modal--sensei[open]{display:grid;grid-template-columns:320px minmax(0,1fr)}
+html:not(.js) .modal--sensei:target{display:grid;grid-template-columns:320px minmax(0,1fr)}
+html:has(.modal--sensei[open]){overflow:hidden}
+.modal--sensei__media{position:relative;background:#1E1E20;min-height:520px}
+.modal--sensei__photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.modal--sensei__media .senseis__ph{border:0}
+.modal--sensei__body{position:relative;padding:48px;display:flex;flex-direction:column;gap:14px}
+.modal--sensei__body .modal__close{position:absolute;top:20px;right:20px}
+.modal--sensei__body h2{font-size:clamp(26px,3vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.05;padding-right:56px}
+.modal--sensei__body h3{margin-top:28px;font-size:16px;font-weight:700}
+.modal--sensei__body .prose{max-width:none}
+@media (prefers-reduced-motion:reduce){.senseis__card.is-in,.senseis__empty.is-in{animation:none}.lineage__who i{transition:none}}
+@media (max-width:979px){
+  .senseis{flex-direction:column;min-height:0}
+  .senseis__stage{order:0;flex:none;padding:48px var(--gutter);min-height:520px}
+  .senseis__col{padding:56px var(--gutter) 40px}
+  .senseis__arrow{transform:rotate(-90deg)}
+  .senseis__empty:not([hidden]){margin:0 auto}
+}
+@media (max-width:560px){
+  .senseis__card:not([hidden]){flex-direction:column;align-items:stretch;gap:24px}
+  .senseis__photo{width:min(220px,60vw);align-self:center}
+  .lineage__dan{grid-template-columns:64px minmax(0,1fr);column-gap:14px}
+  .lineage::before{left:32px}
+  .modal--sensei[open],html:not(.js) .modal--sensei:target{grid-template-columns:minmax(0,1fr)}
+  .modal--sensei__media{min-height:0;height:360px}
+  .modal--sensei__body{padding:28px 20px}
 }

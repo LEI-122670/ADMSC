@@ -2,9 +2,10 @@
   "name": "admsc-cinto3d",
   "private": true,
   "type": "module",
-  "description": "Cinto 3D da secção de modalidades (Three.js). Gera public_html/assets/js/cinto3d.js.",
+  "description": "Cinto 3D da secção de modalidades (Three.js). Gera public_html/assets/js/3d/ (cinto, estandarte do hero e o Three.js partilhado).",
   "scripts": {
-    "build": "esbuild src/site.js --bundle --minify --format=iife --target=es2019 --outfile=../../public_html/assets/js/cinto3d.js"
+    "build": "esbuild cinto3d=src/site.js estandarte=src/estandarte.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=../../public_html/assets/js/3d --chunk-names=three-[hash]",
+    "tex:estandarte": "python estandarte_tex.py"
   },
   "dependencies": {
     "esbuild": "^0.28.2",

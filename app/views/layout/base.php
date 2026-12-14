@@ -19,7 +19,12 @@ $portal = $portal ?? false;
 <script>
 document.documentElement.classList.add('js');
 /* Com WebGL 2, o cinto aparece só em 3D: o cinto em SVG (alternativa) não chega a ser desenhado. */
-if ('WebGL2RenderingContext' in window && 'IntersectionObserver' in window) document.documentElement.classList.add('gl3d');
+if ('WebGL2RenderingContext' in window && 'IntersectionObserver' in window) {
+  document.documentElement.classList.add('gl3d');
+  /* Estandarte 3D do hero: se vai ser carregado, o PNG do pendão antigo nunca aparece (volta só se o 3D falhar). */
+  var net = navigator.connection;
+  if ('ResizeObserver' in window && !(net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || '')))) document.documentElement.classList.add('flag3d');
+}
 </script>
 <?php if ($portal): ?>
 <script>

@@ -149,3 +149,14 @@ td .adm-muted,td .adm-warn{display:block;margin-top:4px;font-size:13px}
 .adm-more summary{min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:700;cursor:pointer}
 .adm-more[open] summary{margin-bottom:12px}
 .adm-danger-zone summary{color:var(--muted)}
+
+/* Senseis */
+.adm-span2{grid-column:span 2}
+.adm-rank{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);align-items:end;gap:16px}
+.adm-thumb--tall{width:40px;height:64px;object-fit:contain}
+.adm-imgs--tall{grid-template-columns:repeat(auto-fill,minmax(130px,160px))}
+.adm-imgs--tall img{aspect-ratio:260/560;object-fit:contain}
+@media (max-width:760px){
+  .adm-span2{grid-column:auto}
+  .adm-rank{grid-template-columns:minmax(0,1fr);gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+}

@@ -165,3 +165,27 @@ function upcoming_events(int $limit): array
     $st->execute([date('Y-m-d'), $limit]);  // data de Portugal (a ligação à BD está em UTC)
     return $st->fetchAll();
 }
+
+/** Kanji do dan: 六段 (ou só 六, com $short). */
+function dan_kanji(int $dan, bool $short = false): string
+{
+    $k = [1 => '初', '二', '三', '四', '五', '六', '七', '八', '九', '十'][$dan] ?? '';
+    return $short || $k === '' ? $k : $k . '段';
+}
+
+/** Senseis ativos, do maior dan para o menor, cada um com as graduações em 'ranks'. */
+function active_senseis(): array
+{
+    $senseis = db()->query('SELECT * FROM senseis WHERE is_active = 1 ORDER BY main_dan DESC, sort_order, name')->fetchAll();
+    if (!$senseis) {
+        return [];
+    }
+    $ranks = [];
+    foreach (db()->query('SELECT r.* FROM sensei_ranks r JOIN senseis s ON s.id = r.sensei_id WHERE s.is_active = 1 ORDER BY r.sort_order, r.id') as $r) {
+        $ranks[(int) $r['sensei_id']][] = $r;
+    }
+    foreach ($senseis as &$s) {
+        $s['ranks'] = $ranks[(int) $s['id']] ?? [];
+    }
+    return $senseis;
+}

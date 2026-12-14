@@ -59,11 +59,16 @@ function image_problem(array $file): ?string
     return null;
 }
 
-/** Guarda um ficheiro já validado em uploads/$dir/ e devolve o caminho relativo. */
-function store_image(array $file, string $dir): string
+/**
+ * Guarda um ficheiro já validado em uploads/$dir/ e devolve o caminho relativo.
+ * $webp: grava em WebP (mantém a transparência), se o GD o suportar. $maxSide: lado máximo em píxeis.
+ */
+function store_image(array $file, string $dir, bool $webp = false, int $maxSide = IMAGE_MAX_SIDE): string
 {
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp']);
     $ext = IMAGE_TYPES[$mime] ?? throw new UploadError('Formato não aceite.');
+    $out = $webp && function_exists('imagewebp') ? 'image/webp' : $mime;
+    $ext = IMAGE_TYPES[$out];
     $folder = uploads_path($dir);
     if (!is_dir($folder) && !mkdir($folder, 0755, true) && !is_dir($folder)) {
         throw new UploadError('Não foi possível criar a pasta de uploads.');
@@ -71,15 +76,16 @@ function store_image(array $file, string $dir): string
     $relative = $dir . '/' . bin2hex(random_bytes(16)) . '.' . $ext;
     $target = uploads_path($relative);
 
-    if (!reencode_image($file['tmp'], $mime, $target) && !move_uploaded_file($file['tmp'], $target)) {
+    if (!reencode_image($file['tmp'], $mime, $target, $out, $maxSide) && ($out !== $mime || !move_uploaded_file($file['tmp'], $target))) {
         throw new UploadError('Não foi possível guardar a foto.');
     }
     return $relative;
 }
 
 /** Volta a gravar a imagem com GD (sem metadados, orientação corrigida, lado máximo limitado). */
-function reencode_image(string $source, string $mime, string $target): bool
+function reencode_image(string $source, string $mime, string $target, ?string $out = null, int $maxSide = IMAGE_MAX_SIDE): bool
 {
+    $out ??= $mime;
     $loaders = ['image/jpeg' => 'imagecreatefromjpeg', 'image/png' => 'imagecreatefrompng', 'image/webp' => 'imagecreatefromwebp'];
     if (!function_exists($loaders[$mime])) {
         return false;
@@ -101,8 +107,8 @@ function reencode_image(string $source, string $mime, string $target): bool
 
     $w = imagesx($img);
     $h = imagesy($img);
-    if (max($w, $h) > IMAGE_MAX_SIDE) {
-        $scale = IMAGE_MAX_SIDE / max($w, $h);
+    if (max($w, $h) > $maxSide) {
+        $scale = $maxSide / max($w, $h);
         $img = imagescale($img, (int) round($w * $scale), (int) round($h * $scale), IMG_BICUBIC);
     }
 
@@ -110,7 +116,7 @@ function reencode_image(string $source, string $mime, string $target): bool
         imagealphablending($img, false);
         imagesavealpha($img, true);
     }
-    return match ($mime) {
+    return match ($out) {
         'image/jpeg' => imagejpeg($img, $target, 85),
         'image/png' => imagepng($img, $target, 6),
         'image/webp' => function_exists('imagewebp') && imagewebp($img, $target, 85),

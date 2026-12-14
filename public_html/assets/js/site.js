@@ -367,18 +367,120 @@
       if (!entries[0].isIntersecting) return;
       io.disconnect();
       var s = document.createElement('script');
+      s.type = 'module';
       s.src = belt.getAttribute('data-cinto3d-src');
-      s.async = true;
       s.onerror = function () { document.documentElement.classList.remove('gl3d'); };   // volta o cinto em SVG
       document.head.appendChild(s);
     }, { rootMargin: '800px 0px' });
     io.observe(belt);
   }
 
+  /* Estandarte 3D do hero (parado, sem vento). O 3D (Three.js, partilhado com o cinto) só é descarregado depois
+     de a página carregar, quando o browser está livre, e aparece com um fade quando as texturas chegam.
+     O PNG do pendão antigo fica escondido; só aparece sem WebGL 2, com «poupar dados» ou se o 3D falhar. */
+  function initEstandarte() {
+    var flag = document.querySelector('[data-estandarte3d][data-src]');
+    // a decisão (WebGL 2, sem «poupar dados») é tomada no <head>: classe flag3d
+    if (!flag || !document.documentElement.classList.contains('flag3d')) return;
+    function start() {
+      var s = document.createElement('script');
+      s.type = 'module';
+      s.src = flag.getAttribute('data-src');
+      s.onerror = function () { document.documentElement.classList.remove('flag3d'); };   // volta o PNG
+      document.head.appendChild(s);
+    }
+    function idle() { if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 600 }); else setTimeout(start, 100); }
+    if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
+  }
+
+  /* Senseis: passar o rato (ou o foco) num nome mostra o sensei no palco; ao sair, volta ao fixado (ou ao palco
+     vazio) ao fim de 300 ms. Se o rato passar da árvore para o palco antes disso, a pré-visualização mantém-se
+     (para chegar ao «Descobrir mais»). Clicar fixa; voltar a clicar (ou Esc) solta. No tátil, tocar = fixar.
+     Sem JS, o palco mostra o primeiro sensei. */
+  function initSenseis() {
+    var root = document.querySelector('[data-senseis]');
+    if (!root) return;
+    var items = Array.prototype.slice.call(root.querySelectorAll('[data-i]'));
+    var cards = Array.prototype.slice.call(root.querySelectorAll('[data-card]'));
+    var stage = root.querySelector('[data-stage]');
+    var empty = root.querySelector('[data-stage-empty]');
+    if (!items.length || !stage || !empty) return;
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    var narrow = matchMedia('(max-width: 979px)');
+    var hov = null, pin = null, timer = 0, shown, inStage = false, focusStage = false, pointer = 'mouse';
+
+    function cardOf(i) { return cards.filter(function (c) { return +c.getAttribute('data-card') === i; })[0]; }
+    function render() {
+      var cur = hov !== null ? hov : pin;
+      items.forEach(function (b) {
+        var i = +b.getAttribute('data-i');
+        b.classList.toggle('on', i === cur);
+        b.classList.toggle('pin', i === pin);
+        b.setAttribute('aria-pressed', i === pin ? 'true' : 'false');
+      });
+      cards.forEach(function (c) { c.querySelector('[data-pinned]').hidden = +c.getAttribute('data-card') !== pin; });
+      if (cur === shown) return;                       // só volta a desenhar o palco se o sensei mudar
+      shown = cur;
+      var show = cur === null ? empty : cardOf(cur);
+      cards.forEach(function (c) { c.hidden = c !== show; });
+      empty.hidden = show !== empty;
+      show.classList.remove('is-in');
+      if (!reduce.matches) { void show.offsetWidth; show.classList.add('is-in'); }
+    }
+    function preview(i) { clearTimeout(timer); hov = i; render(); }
+    function leave() {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (inStage || focusStage) return;             // a «ponte»: o rato (ou o foco) está no palco
+        hov = null; render();
+      }, 300);
+    }
+
+    items.forEach(function (b) {
+      var i = +b.getAttribute('data-i');
+      b.addEventListener('pointerdown', function (ev) { pointer = ev.pointerType; });
+      b.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') preview(i); });
+      b.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') leave(); });
+      b.addEventListener('focus', function () { if (b.matches(':focus-visible')) preview(i); });
+      b.addEventListener('blur', leave);
+      b.addEventListener('click', function () {
+        clearTimeout(timer);
+        pin = pin === i ? null : i;
+        hov = pointer === 'mouse' && b.matches(':hover') ? i : null;
+        render();
+        pointer = 'mouse';
+        if (pin !== null && narrow.matches) stage.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+      });
+    });
+    stage.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse' && hov !== null) { inStage = true; clearTimeout(timer); } });
+    stage.addEventListener('pointerleave', function (ev) { if (ev.pointerType !== 'mouse' || !inStage) return; inStage = false; leave(); });
+    stage.addEventListener('focusin', function () { if (hov !== null) { focusStage = true; clearTimeout(timer); } });
+    stage.addEventListener('focusout', function (ev) { if (stage.contains(ev.relatedTarget)) return; if (focusStage) { focusStage = false; leave(); } });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape' || pin === null || document.querySelector('dialog[open]')) return;
+      pin = null; hov = null; render();
+    });
+
+    render();                                          // com JS começa vazio (先生 + dica)
+
+    // Pré-carrega a foto do primeiro sensei quando a secção se aproxima.
+    var firstImg = cards[0] && cards[0].querySelector('img');
+    if (firstImg && 'IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        io.disconnect();
+        new Image().src = firstImg.currentSrc || firstImg.src;
+      }, { rootMargin: '600px 0px' });
+      io.observe(root);
+    }
+  }
+
   initPortal();
   initHeader();
   initBelt();
   initCinto3d();
+  initEstandarte();
+  initSenseis();
   initHighlights();
   initModal();
   initMobileNav();

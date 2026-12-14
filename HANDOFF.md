@@ -1,6 +1,6 @@
 # ADMSC — Ponto de situação (handoff)
 
-Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). Atualizado a 9 de dezembro de 2026 (encomendas com pagamento por transferência).
+Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). Atualizado a 14 de dezembro de 2026 (estandarte 3D no hero e secção «Senseis» gerida no painel).
 
 **Resumo.** Os sites públicos de apresentação, o painel da direção, o cinto 3D e o formulário de contacto estão feitos e testados no XAMPP. Do formulário falta só preencher os dados de envio de email. A loja já aceita encomendas (falta o IBAN no painel); falta a publicação na Hostinger. Há bastante conteúdo por preencher (fotos, FAQ, páginas legais). **O site público é uma só landing page** (sem páginas separadas; tudo em secções e pop-ups), exceto os textos legais e o painel. O último commit é `0a998f9` («loja e formulário de contacto»); a passagem para página única e as contas de cliente ainda não foram commitadas.
 
@@ -10,8 +10,8 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
 
 - **Stack:** PHP 8 puro, MariaDB/MySQL com PDO, HTML/CSS/JS sem frameworks. Front controller em `public_html/index.php` → `app/routes.php`.
 - **Local:** XAMPP, Apache na porta 8080 (http://localhost:8080). Os passos de instalação estão no `README.md`: vhost, base de dados `admsc`, `app/config.php` a partir de `app/config.example.php`, `extension=gd` no `php.ini` e criação da conta da direção com `C:\xampp\php\php.exe app/cli/create-admin.php`.
-- **Base de dados:** `sql/schema.sql`. Tabelas: `admins`, `customers`, `customer_sessions`, `account_tokens`, `rate_limits`, `news`, `news_images`, `events`, `products`, `product_variants`, `product_images`, `contact_messages`. Para ver as tabelas: phpMyAdmin do XAMPP.
-- **Cinto 3D (só se mudar o modelo ou a animação):** em `tools/cinto3d`, correr `npm install`, `node kimono.mjs`, `node bake.mjs` e `npm run build`. Mais detalhes na secção 2.6.
+- **Base de dados:** `sql/schema.sql`. Tabelas: `admins`, `customers`, `customer_sessions`, `account_tokens`, `rate_limits`, `news`, `news_images`, `events`, `products`, `product_variants`, `product_images`, `contact_messages`, `orders`, `order_items`, `settings`, `senseis`, `sensei_ranks`. Para ver as tabelas: phpMyAdmin do XAMPP.
+- **3D (cinto e estandarte):** em `tools/cinto3d`, `npm install` e `npm run build` geram `public_html/assets/js/3d/` (`cinto3d.js`, `estandarte.js` e um único `three-*.js` partilhado pelos dois). Só se mudar o modelo ou a animação do cinto: `node kimono.mjs` e `node bake.mjs` antes. Texturas do estandarte: `python estandarte_tex.py` (precisa de numpy, opencv-python-headless e pillow). Mais detalhes nas secções 3.3 e 3.4.
 - **Fora do Git** (`.gitignore`): `app/config.php`, `app/vendor/`, `public_html/uploads/`, `.env`, `tools/cinto3d/node_modules/` e `.versoes/` (cópias das versões do cinto).
 
 ## 2. Regras do projeto (vêm do handoff original e continuam a valer)
@@ -44,7 +44,8 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
   - Fica guardado num cookie assinado; preços e stock são sempre lidos da base de dados.
   - O botão «Finalizar compra» está desativado, com a nota «disponível em breve», até haver pagamento e entrega.
 - **Textos:** vêm do PDF «Textos para Website 2026» e estão em `app/content.php` (boas-vindas, destaques, Kenpo e Ju-Jitsu, classes, história, visão, valores, 110 atletas, percurso do Shihan, FAQ, contactos).
-- **Modalidades:** «Saber mais sobre Kenpo / Ju-Jitsu» abre um pop-up com o texto, os benefícios, as classes (`[IDADES] · [HORÁRIO]`) e «Inscreve-te» (fecha e leva aos contactos). O design destes pop-ups pode ainda ser afinado.
+- **Modalidades:** «Saber mais sobre Kenpo / Ju-Jitsu» abre um pop-up com o texto, os benefícios, as classes (horário da tabela 2026/2027; idades em `app/content.php` → `idades`, enviadas a 14/12/2026) e «Inscreve-te» (fecha e leva aos contactos). O design destes pop-ups pode ainda ser afinado.
+- **Horários:** «Ver horários» (secção da academia) abre o pop-up `#horarios` com a tabela da época 2026/2027 (dados em `app/content.php` → `horarios`; lista por dia no telemóvel). Telefone/WhatsApp (+351) 912 849 179 nos contactos e no rodapé. O email público continua a ser associacaodesportivamarcialsc@gmail.com (decisão do utilizador; o PDF tem outro).
 - **Notícias:** cada notícia abre num pop-up (texto e fotos); «Ver todas» abre um pop-up com a lista (as 60 mais recentes). Alimentadas pelo painel.
 - **Associação:** o menu abre o pop-up dos corpos sociais.
 - **Contas de cliente (pop-up `#conta`; o menu mostra «Login» ou «Conta»):**
@@ -97,16 +98,30 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
 
 ---
 
+### 3.4 Estandarte 3D (faixa preta do hero)
+- O pendão 黒石流武術 em tecido 3D (vara, cordão e argola), **parado, sem vento** (a pedido). É desenhado uma vez e não corre nenhum ciclo; só volta a desenhar se a janela mudar de tamanho.
+- O bordado usa a caligrafia do `pendao.png` (não uma fonte). Texturas: 76 KB em `public_html/assets/img/estandarte/`.
+- **Carregamento sem prejudicar a página:** o PNG do pendão aparece logo; o 3D só é pedido depois do evento `load`, quando o browser está livre, e substitui o PNG com um fade quando as texturas chegam. Sem WebGL 2, com «reduzir movimento» ou «poupar dados» (ou rede 2G), fica o PNG.
+- O Three.js é **partilhado com o cinto** (um só ficheiro, ~148 KB comprimido): quando se chega ao cinto, só falta o código do cinto. Os dois passaram a módulos ES (`assets/js/3d/`).
+- Para voltar a ter vento: `data-vento="1"` no `<div class="hero__flag">` (a física foi otimizada: ~10× mais leve que o original e a 60 passos/s).
+
+### 3.5 Senseis (variação «Linhagem»)
+- Palco à esquerda (foto de corpo inteiro, dan em kanji, nome, cargo, graduações, «Descobrir mais») e árvore à direita, agrupada por dan (maior em cima). Passar o rato mostra; ao sair volta ao fixado (ou ao palco vazio com 先生) ao fim de 300 ms; se o rato passar para o palco, mantém-se. Clicar fixa (marcador amarelo); voltar a clicar ou Esc solta. Teclado: foco = passar o rato, Enter = clicar. Telemóvel: árvore em cima, tocar fixa e desce até ao palco.
+- «Descobrir mais» só aparece com percurso; abre um pop-up (foto, dan, graduações, «Percurso»), com o scroll da página bloqueado.
+- **Dados no painel → Senseis:** título, nome, cargo, dan principal, ordem dentro do mesmo dan, graduações (lista), percurso e foto (guardada em WebP, mantém o fundo recortado). Só o Shihan Luís Coelho está preenchido (texto do PDF); o percurso que estava em `content.php` passou para a base de dados. A frase de introdução da secção está `[A PREENCHER]` em `home.php`.
+- Kanji dos dans: subconjunto próprio da Yuji Boku (`yuji-boku-senseis-400-normal.woff2`, 4 KB).
+- Não implementado (do handoff dos senseis): a foto de avatar (só servia a variação 3). Os nomes das colunas seguem o resto da base de dados (em inglês).
+
 ## 4. O que falta fazer (por prioridade)
 
 ### 4.1 Git
-- O último commit no `main` é `ab9678a` (landing única, contas de cliente, novo pendão). As encomendas ainda não estão commitadas.
-- **Teste preto/branco** (secções alternadas, pedido do chefe): ficou no ramo `teste-preto-branco` (commit `8a2ae1c`); o `main` mantém as cores antigas.
+- Tudo commitado no `main` até `6c87918` (encomendas e pagamentos incluídos).
+- **Teste preto/branco** (secções alternadas, pedido do chefe): **decidido a 14/12/2026 manter as cores atuais.** O ramo `teste-preto-branco` (commit `8a2ae1c`) já não é preciso e pode ser apagado.
 - O `kimono.glb` original (4,9 MB) já está no Git.
 
 ### 4.2 Formulário de contacto — falta só configurar o email
 - O formulário está feito e testado, incluindo o envio por SMTP com um servidor de teste.
-- Falta preencher `'mail'` e `'app_key'` em `app/config.php`; o modelo está em `app/config.example.php`.
+- Em `app/config.php` (local) já estão o `app_key` e o bloco `'mail'` (Gmail da associação, avisos para o mesmo email). **Falta só a palavra-passe de aplicação** em `'pass'`; sem ela o site considera o email por configurar.
   - Com o Gmail da associação: ativar a verificação em 2 passos e criar uma palavra-passe de aplicação.
   - Valores: host `smtp.gmail.com`, porta 587, `tls`.
 - Até lá, as mensagens ficam guardadas no painel (Mensagens), e o painel avisa que o email não está configurado.
@@ -117,7 +132,7 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
 - Criar conta e recuperar a password só funcionam depois de configurar o email (ver 4.2).
 - A área de cliente mostra as encomendas (cada uma abre o pop-up da encomenda). Ao apagar a conta, as encomendas ficam guardadas, sem ligação à conta.
 
-### 4.4 Loja — encomendas feitas (9 de dezembro de 2026); falta o IBAN
+### 4.4 Loja — encomendas feitas (9 de dezembro de 2026)
 - **Decisões da associação:** pagamento só por transferência bancária; titular = nome da associação; prazo de 5 dias úteis; levantamento na academia (sem envios).
 - **Como funciona** (`app/orders.php`, `app/admin/orders.php`):
   - «Finalizar compra» no pop-up do carrinho: nome, email, telefone, observações e aceitação dos termos/trocas/privacidade. O stock fica reservado logo ao encomendar.
@@ -127,19 +142,18 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
   - Painel → **Encomendas**: confirmar pagamento, pedir outro comprovativo, «pronta para levantar» (email ao cliente com a morada da academia e o horário), «levantada», cancelar (o stock volta). O painel inicial mostra as encomendas por tratar.
   - Sem pagamento no prazo, a encomenda é cancelada automaticamente e o stock volta (verificado sempre que se abre o site ou o painel).
 - **Falta:**
-  - **IBAN:** preencher em Painel → Encomendas → Pagamento e levantamento. Até lá, «Finalizar compra» fica desativado.
-  - Horário de levantamento (mesma página; opcional).
+  - **IBAN:** preenchido a 14/12/2026 na base de dados local (PT50 0007 0000 0048 1001 2732 3, validado). **Na Hostinger** é preciso voltar a pô-lo em Painel → Encomendas → Pagamento e levantamento (fica na tabela `settings`, que não passa com o código).
+  - Horário de levantamento: por definir (mesma página; opcional).
   - Configurar o email (4.2): sem ele, as encomendas funcionam mas ninguém recebe avisos.
   - **Trocas e devoluções:** há uma proposta de texto em `app/content.php` (`trocas_devolucoes`) para a direção rever; falta o centro de arbitragem `[A PREENCHER]`. Termos e privacidade continuam por escrever (devem falar das encomendas e dos comprovativos).
   - O site não emite faturas/recibos fiscais: se forem precisos, a associação emite-os no seu sistema.
-- **Na base de dados da Hostinger:** criar as tabelas `orders`, `order_items` e `settings` (em `sql/schema.sql`), além das colunas já referidas (`products.showcase_position`, `customers.cart`, `account_tokens.payload`, tabela `customer_sessions`). Criar a pasta `storage/` ao lado de `app/`, com escrita para o PHP.
+- **Na base de dados da Hostinger:** criar as tabelas `orders`, `order_items`, `settings`, `senseis` e `sensei_ranks` (com o INSERT do Shihan; tudo no fim de `sql/schema.sql`), além das colunas já referidas (`products.showcase_position`, `customers.cart`, `account_tokens.payload`, tabela `customer_sessions`). Criar a pasta `storage/` ao lado de `app/`, com escrita para o PHP.
 
 ### 4.5 Design por fazer (adiado pelo utilizador)
 - FAQ, contactos e rodapé.
 - Design dos pop-ups das modalidades (já funcionam, com um design simples a partir dos textos do PDF).
 
 ### 4.6 Conteúdos por preencher (pedir à associação)
-- **Telefone:** `[A CONFIRMAR]` em `app/content.php`.
 - **Respostas das FAQ** (`[A PREENCHER]` em `app/content.php`):
   - idade mínima;
   - experiência prévia;
@@ -149,8 +163,8 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
   - detalhes da aula experimental.
 - **Textos na página inicial** (`app/views/pages/home.php`):
   - frase de introdução às modalidades;
-  - introdução à academia (do PDF).
-- **Páginas legais:** privacidade, cookies, termos e trocas e devoluções. Precisam de texto real, de preferência revisto pela associação.
+  - frase de introdução aos senseis;
+- **Páginas legais:** as quatro têm proposta de texto (14/12/2026) em `app/content.php` (`privacidade`, `cookies`, `termos`, `trocas_devolucoes`), escrita a partir do que o site faz. Falta: o NIF da associação; confirmar o centro de arbitragem (provavelmente o CNIACC); prazos de conservação das mensagens e encomendas; enquadramento do IVA e como se emitem faturas/recibos; data de publicação. A direção deve rever tudo.
 - **Fotos em falta:**
   - hero (torii ao pôr do sol), treino de grupo no dojo, retrato do Shihan Luís Coelho;
   - fotos das secções Sobre Nós (história, valores, atletas em `fotos_sobre`);
@@ -179,7 +193,7 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
 - Preencher `mail` e `app_key` em `app/config.php`.
 
 ### 4.9 Pequenos
-- O browser pede `/favicon.ico` e dá 404. O site usa `favicon-48.png`; basta acrescentar um `favicon.ico`.
+- (feito) `public_html/favicon.ico` criado a partir do `favicon-48.png`.
 
 ---
 
@@ -200,6 +214,8 @@ Site e loja da Associação Desportiva Marcial Samora Correia (Samora Correia). 
 | `public_html/assets/css/site.css`, `js/site.js` | Estilos e interações do site |
 | `public_html/assets/css/admin.css`, `js/admin.js` | Estilos e interações do painel |
 | `tools/cinto3d/` | Cinto 3D: `bake.mjs` (animação), `kimono.mjs` (preparação do kimono), `src/` (código do site: `site.js`, `physics.js`, `fabric.js`, `belt.js`) |
-| `public_html/assets/js/cinto3d.js`, `public_html/assets/img/cinto3d/` | Ficheiros gerados para o site (não editar à mão) |
+| `tools/cinto3d/src/estandarte.js`, `tools/cinto3d/estandarte_tex.py` | Estandarte 3D do hero (código e gerador das texturas) |
+| `public_html/assets/js/3d/`, `public_html/assets/img/cinto3d/`, `public_html/assets/img/estandarte/` | Ficheiros gerados para o site (não editar à mão) |
+| `app/admin/senseis.php`, `app/views/admin/sensei*.php` | Senseis no painel |
 | `sql/schema.sql` | Estrutura da base de dados |
 | `README.md` | Instalação e decisões técnicas |

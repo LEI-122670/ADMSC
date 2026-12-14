@@ -261,6 +261,7 @@ if ($path === '/') {
         'news' => array_slice($allNews, 0, 5),
         'allNews' => $allNews,
         'showcase' => try_db(static fn () => showcase_products(), []),
+        'senseis' => try_db(static fn () => active_senseis(), []),
         'cart' => $cartState(),
     ], $status);
 } elseif (isset($legal[$path])) {
@@ -269,7 +270,7 @@ if ($path === '/') {
         'description' => $legal[$path] . ' da ADMSC.',
         'heading' => $legal[$path],
         'body' => '[A PREENCHER]',
-        'sections' => $path === '/trocas-e-devolucoes' ? $content_data['trocas_devolucoes'] : [],
+        'sections' => $content_data[['/privacidade' => 'privacidade', '/cookies' => 'cookies', '/termos' => 'termos', '/trocas-e-devolucoes' => 'trocas_devolucoes'][$path]] ?? [],
     ]);
 } else {
     render('simple', $base + [

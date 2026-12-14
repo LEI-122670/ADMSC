@@ -107,14 +107,14 @@ Opcionais, em pop-ups na landing (`#conta`, `#nova-password`). Código em `app/c
 ## Cinto 3D (secção de modalidades)
 
 A animação do nó é feita com Three.js (exceção à regra de não usar bibliotecas, aprovada para este efeito).
-O código-fonte está em `tools/cinto3d/src/` e gera `public_html/assets/js/cinto3d.js`:
+O código-fonte está em `tools/cinto3d/src/` e gera `public_html/assets/js/3d/` (cinto, estandarte do hero e o Three.js partilhado, em módulos ES):
 
 ```
 cd tools/cinto3d
 npm install
 node kimono.mjs   # modelo/kimono.glb -> site + superfície do kimono para a física
 node bake.mjs     # simulação física do nó -> public_html/assets/img/cinto3d/cinto_anim.bin
-npm run build     # -> public_html/assets/js/cinto3d.js
+npm run build     # -> public_html/assets/js/3d/
 ```
 
 A animação (passos 3 e 4: o nó a apertar e o nó final) é pré-calculada por `bake.mjs`:

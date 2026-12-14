@@ -14,6 +14,7 @@ require __DIR__ . '/events.php';
 require __DIR__ . '/products.php';
 require __DIR__ . '/messages.php';
 require __DIR__ . '/orders.php';
+require __DIR__ . '/senseis.php';
 require_once dirname(__DIR__) . '/mail.php';
 
 session_begin();
@@ -219,6 +220,9 @@ if (str_starts_with($sub, '/mensagens')) {
 }
 if (str_starts_with($sub, '/encomendas')) {
     orders_routes(substr($sub, strlen('/encomendas')) ?: '/', $method, $base);
+}
+if (str_starts_with($sub, '/senseis')) {
+    senseis_routes(substr($sub, strlen('/senseis')) ?: '/', $method, $base);
 }
 if (str_starts_with($sub, '/loja')) {
     products_routes(substr($sub, strlen('/loja')) ?: '/', $method, $base);

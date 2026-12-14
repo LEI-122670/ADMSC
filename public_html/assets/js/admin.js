@@ -24,6 +24,21 @@
     });
   }
 
+  // Outras listas de linhas (ex.: graduações dos senseis): [data-rows] + <template data-rows-template> + [data-add-row].
+  document.querySelectorAll('[data-rows]').forEach(function (rows) {
+    var sec = rows.closest('.adm-sec');
+    var tpl = sec && sec.querySelector('[data-rows-template]');
+    var btn = sec && sec.querySelector('[data-add-row]');
+    if (!tpl || !btn) return;
+    var n = 1000;
+    btn.hidden = false;
+    btn.addEventListener('click', function () {
+      rows.insertAdjacentHTML('beforeend', tpl.innerHTML.replace(/__KEY__/g, 'n' + (n++)));
+      var input = rows.lastElementChild && rows.lastElementChild.querySelector('input[type=text]');
+      if (input) input.focus();
+    });
+  });
+
   // Pré-visualizar as fotos escolhidas antes de enviar.
   document.querySelectorAll('input[type=file][data-preview]').forEach(function (input) {
     var preview = input.closest('.adm-sec').querySelector('[data-preview-list]');

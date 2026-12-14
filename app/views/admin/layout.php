@@ -7,6 +7,7 @@ $nav = [
     'mensagens' => ['/admin/mensagens', 'Mensagens'],
     'encomendas' => ['/admin/encomendas', 'Encomendas'],
     'loja' => ['/admin/loja', 'Loja'],
+    'senseis' => ['/admin/senseis', 'Senseis'],
     'conta' => ['/admin/conta', 'Conta'],
 ];
 $flashes = take_flashes();

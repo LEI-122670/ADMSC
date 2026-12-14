@@ -240,3 +240,46 @@ CREATE TABLE contact_messages (
     PRIMARY KEY (id),
     KEY ix_contact_messages_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Senseis (secção «Senseis» da página inicial; geridos no painel). A árvore ordena por main_dan e depois sort_order.
+CREATE TABLE senseis (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    title VARCHAR(40) NOT NULL,                   -- Shihan, Sensei, Renshi…
+    name VARCHAR(120) NOT NULL,
+    role VARCHAR(160) NULL,                       -- ex.: «Diretor Técnico da ADMSC»
+    main_dan TINYINT UNSIGNED NOT NULL,           -- 1 a 10: o nível na árvore
+    sort_order INT NOT NULL DEFAULT 0,            -- desempate dentro do mesmo dan
+    photo_body VARCHAR(255) NULL,                 -- foto de corpo inteiro (uploads/senseis/…)
+    bio TEXT NULL,                                -- percurso; vazio = sem botão «Descobrir mais»
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY ix_senseis_order (is_active, main_dan, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE sensei_ranks (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    sensei_id INT UNSIGNED NOT NULL,
+    rank_label VARCHAR(60) NOT NULL,              -- «6.º Dan», «Maestro»
+    art VARCHAR(80) NOT NULL DEFAULT '',          -- «Kenpo»
+    school VARCHAR(120) NOT NULL DEFAULT '',      -- «Kuroishi Ryu Bujutsu»
+    sort_order INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY ix_sensei_ranks_sensei (sensei_id, sort_order),
+    CONSTRAINT fk_sensei_ranks_sensei FOREIGN KEY (sensei_id) REFERENCES senseis (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Único sensei com dados confirmados (texto do percurso: «Textos para Website 2026»). Os outros entram pelo painel.
+INSERT INTO senseis (title, name, role, main_dan, sort_order, bio) VALUES ('Shihan', 'Luís Coelho', 'Diretor Técnico da ADMSC', 6, 0,
+'O Shihan Luís Coelho conta com um percurso dedicado ao ensino e desenvolvimento das artes marciais. Como Mestre, Treinador de Karate (certificado pelo IPDJ), Técnico de Exercício Físico (certificado pelo IPDJ) e Diretor Técnico da Associação Desportiva Marcial Samora Correia (ADMSC), orienta a formação técnica e filosófica de atletas de todas as idades, aliando a componente prática ao rigor e à disciplina marcial.
+
+É o representante oficial do Kuroishi Ryu Bujutsu em Portugal, ostentando o 6.º Dan de Kenpo e o 3.º Dan de Ju-Jitsu pela mesma organização internacional, onde possui também a graduação de Maestro de Ju-Jitsu.
+
+Ao longo da sua carreira, obteve diversas certificações e graduações de destaque, entre as quais o título de Shihan (6.º Dan) em Kuroishi Ryu Kenpo, Renshi Yodan (4.º Dan) em Chow Hoon Goshinjitsu / Kenpo Karate Jiu-Jitsu, o 3.º Dan em Kosho Ryu Kenpo, o 3.º Dan em TaihoJutsu e o 1.º Grau de Cinto Negro em Hawaiian Lua (Kaihewalu Lua). Conta igualmente com qualificação técnica em Bastão de Combate e Defesa Pessoal pela Federação Nacional do Jogo do Pau Português.
+
+Possui formação profissional como Técnico de Exercício Físico, Formador Inicial de Treinadores e Instrutor de Defesa Pessoal e Dispositivos de Proteção e Segurança (certificado pelo Ministério da Justiça). Com uma vasta experiência no ensino individual e de grupo, iniciou o seu percurso de instrução marcial na Sociedade Filarmónica União Samorense (SFUS) em 2003, assumindo desde 2017 a liderança do corpo técnico da ADMSC, onde promove a autodefesa, o condicionamento físico e os valores éticos inerentes às artes marciais.');
+INSERT INTO sensei_ranks (sensei_id, rank_label, art, school, sort_order) VALUES
+    (LAST_INSERT_ID(), '6.º Dan', 'Kenpo', 'Kuroishi Ryu Bujutsu', 0),
+    (LAST_INSERT_ID(), '3.º Dan', 'Ju-Jitsu', 'Kuroishi Ryu Bujutsu', 1),
+    (LAST_INSERT_ID(), 'Maestro', 'Ju-Jitsu', 'Kuroishi Ryu Bujutsu', 2);

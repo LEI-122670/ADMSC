@@ -23,7 +23,8 @@ function mail_settings(): ?array
         return ['host' => $t[1], 'port' => (int) $t[2], 'secure' => '', 'user' => 'teste', 'pass' => 'teste', 'from' => 'teste@example.com', 'from_name' => 'ADMSC (teste)'];
     }
     $m = config()['mail'] ?? [];
-    return !empty($m['host']) && !empty($m['user']) && !empty($m['from']) ? $m : null;
+    // sem a palavra-passe conta como não configurado (as mensagens ficam no painel e o painel avisa)
+    return !empty($m['host']) && !empty($m['user']) && !empty($m['pass']) && !empty($m['from']) ? $m : null;
 }
 
 /**

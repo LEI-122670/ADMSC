@@ -10,7 +10,7 @@ $hasHero = asset_exists('img/hero.jpg');
   <div class="hero__photo ph ph--hero">[FOTO — torii ao pôr do sol, a sangrar]</div>
   <?php endif; ?>
   <div class="hero__shade"></div>
-  <div class="hero__band"><img src="<?= e(asset('img/pendao.png')) ?>" alt="" width="240" height="1057"></div>
+  <div class="hero__band"><div class="hero__flag" data-estandarte3d data-base="/assets/img/estandarte/" data-src="<?= e(asset('js/3d/estandarte.js')) ?>"></div><img src="<?= e(asset('img/pendao.png')) ?>" alt="" width="240" height="1057"></div>
   <div class="hero__header"><?php partial('header', ['variant' => 'overlay', 'active' => $active]); ?></div>
   <div class="hero__body">
     <div class="hero__copy">
@@ -105,7 +105,7 @@ $hasHero = asset_exists('img/hero.jpg');
     $tagY = 372;
     $tagX = round(676 + ($tagY - 62) * .6371 + 28.5);
     ?>
-    <div class="belt" data-belt data-cinto3d-src="<?= e(asset('js/cinto3d.js')) ?>">
+    <div class="belt" data-belt data-cinto3d-src="<?= e(asset('js/3d/cinto3d.js')) ?>">
       <div class="belt__stage">
         <svg class="belt__art" viewBox="0 0 1296 640" aria-hidden="true">
           <g class="belt__tail belt__tail--l">
@@ -155,7 +155,7 @@ $hasHero = asset_exists('img/hero.jpg');
           </div>
           <ul class="belt__rows">
             <?php foreach ($kenpoStripes as $i => $s): ?>
-            <li style="--y:<?= $s['y'] ?>;--i:<?= $i ?>"><i lang="ja" aria-hidden="true"><?= $kanji[$i] ?? '' ?></i><strong><?= e($s['nome']) ?></strong><span>[IDADES]</span></li>
+            <li style="--y:<?= $s['y'] ?>;--i:<?= $i ?>"><i lang="ja" aria-hidden="true"><?= $kanji[$i] ?? '' ?></i><strong><?= e($s['nome']) ?></strong><span><?= e($c['idades']['Kenpo'][$s['nome']] ?? '[IDADES]') ?></span></li>
             <?php endforeach; ?>
           </ul>
           <a class="belt__cta" href="#contactos">Experimentar Kenpo</a>
@@ -170,7 +170,7 @@ $hasHero = asset_exists('img/hero.jpg');
           <p class="belt__tag" style="--y:<?= $tagY ?>;--i:0"><strong>Kuroishi Ryu Bujutsu</strong> <span>linha</span></p>
           <ul class="belt__rows">
             <?php foreach ($jujitsuStripes as $i => $s): ?>
-            <li style="--y:<?= $s['y'] ?>;--i:<?= $i + 1 ?>"><i lang="ja" aria-hidden="true"><?= $kanji[$i] ?? '' ?></i><strong><?= e($s['nome']) ?></strong><span>[IDADES]</span></li>
+            <li style="--y:<?= $s['y'] ?>;--i:<?= $i + 1 ?>"><i lang="ja" aria-hidden="true"><?= $kanji[$i] ?? '' ?></i><strong><?= e($s['nome']) ?></strong><span><?= e($c['idades']['Ju-Jitsu'][$s['nome']] ?? '[IDADES]') ?></span></li>
             <?php endforeach; ?>
           </ul>
           <a class="belt__cta" href="#contactos">Experimentar Ju-Jitsu</a>
@@ -251,10 +251,10 @@ $hasHero = asset_exists('img/hero.jpg');
     <div class="academy__in">
       <div class="academy__copy">
       <h2 class="h2 academy__item" style="--i:0">A nossa academia</h2>
-      <p class="academy__lead academy__item" style="--i:1">[A PREENCHER — introdução à academia, do PDF]</p>
+      <p class="academy__lead academy__item" style="--i:1">Visita as nossas instalações e conhece de perto a nossa escola. O nosso empenho reside em proporcionar um ambiente seguro, profissional e focado no crescimento desportivo e pessoal de cada atleta.</p>
       <p class="academy__addr academy__item" style="--i:2"><span><?= e($c['morada1']) ?></span> · <span><?= e($c['morada2']) ?></span></p>
       <div class="academy__cta academy__item" style="--i:3">
-        <a class="btn btn--red" href="#calendario"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ver horários</a>
+        <a class="btn btn--red" href="#horarios"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ver horários</a>
         <a class="btn btn--line" href="https://www.google.com/maps/dir/?api=1&amp;destination=<?= e(rawurlencode($address)) ?>" target="_blank" rel="noopener">Como chegar</a>
       </div>
       </div>
@@ -383,37 +383,91 @@ $hasHero = asset_exists('img/hero.jpg');
     </div>
   </section>
 
-  <section class="split split--surface" id="senseis">
-    <div class="ph ph--raised split__media split__media--portrait">[FOTO — Shihan Luís Coelho, retrato]</div>
-    <div class="split__text split__text--right">
+<?php
+  /* Senseis: árvore por dan (variação «Linhagem»). Passar o rato (ou o foco) mostra o sensei no palco; clicar fixa-o.
+     Sem JS, o palco mostra o primeiro sensei. Os dados vêm do painel (Senseis). */
+  $senseis = $senseis ?? [];
+  $byDan = [];
+  foreach ($senseis as $i => $s) { $byDan[(int) $s['main_dan']][$i] = $s; }
+  $senseiName = static fn (array $s): string => trim($s['title'] . ' ' . $s['name']);
+  $senseiPhoto = static function (array $s, string $class, bool $lazy = true) use ($senseiName): string {
+      if ($s['photo_body']) {
+          return '<img class="' . $class . '" src="' . e(upload_url($s['photo_body'])) . '" alt="' . e($senseiName($s)) . '" width="260" height="560"' . ($lazy ? ' loading="lazy"' : '') . ' decoding="async">';
+      }
+      return '<div class="' . $class . ' ph ph--raised senseis__ph"><span>[FOTO — ' . e($senseiName($s)) . ', corpo inteiro, fundo recortado]</span>'
+          . '<svg viewBox="0 0 120 260" aria-hidden="true"><circle cx="60" cy="28" r="20"/><path d="M34 56h52l14 92H20z"/><rect x="18" y="136" width="84" height="10"/><path d="M28 150h30l-4 106H38zM62 150h30l-6 106H72z"/></svg></div>';
+  };
+  $rankRows = static function (array $s): string {
+      $html = '';
+      foreach ($s['ranks'] as $r) {
+          $where = implode(' · ', array_filter([$r['art'], $r['school']], 'strlen'));
+          $html .= '<div class="row"><strong>' . e($r['rank_label']) . '</strong><span>' . e($where) . '</span></div>';
+      }
+      return $html !== '' ? '<div class="ranks">' . $html . '</div>' : '';
+  };
+?>
+  <section class="senseis" id="senseis" data-senseis>
+    <div class="senseis__col">
       <h2 class="h2">Senseis</h2>
-      <div class="sensei__name">
-        <h3>Shihan Luís Coelho</h3>
-        <span>Diretor Técnico da ADMSC</span>
+      <p class="senseis__lead">[A PREENCHER — frase curta de introdução]</p>
+      <?php if ($byDan): ?>
+      <ol class="lineage">
+        <?php $first = true; foreach ($byDan as $dan => $group): ?>
+        <li class="lineage__dan<?= $first ? ' top' : '' ?>">
+          <div class="lineage__mark" aria-hidden="true"><b><?= e(dan_kanji($dan)) ?></b><small><?= (int) $dan ?>.º Dan</small></div>
+          <ul class="lineage__names">
+            <?php foreach ($group as $i => $s): ?>
+            <li><button class="lineage__who" type="button" data-i="<?= (int) $i ?>" aria-pressed="false" aria-controls="senseis-palco">
+              <i aria-hidden="true"></i>
+              <span><strong><?= e($senseiName($s)) ?></strong><small><?= e($s['role'] ?: '[A PREENCHER]') ?></small></span>
+              <span class="sr-only">, <?= (int) $dan ?>.º Dan</span>
+            </button></li>
+            <?php endforeach; ?>
+          </ul>
+        </li>
+        <?php $first = false; endforeach; ?>
+      </ol>
+      <?php endif; ?>
+    </div>
+
+    <div class="senseis__stage" id="senseis-palco" data-stage aria-live="polite">
+      <div class="senseis__empty" data-stage-empty hidden>
+        <p><span class="senseis__hint--hover">Passa o rato sobre um sensei para o conhecer. Clica no nome para o fixar.</span><span class="senseis__hint--touch">Toca no nome de um sensei para o conheceres.</span></p>
+        <svg class="senseis__arrow" width="40" height="12" viewBox="0 0 40 12" aria-hidden="true"><path d="M0 6h36M31 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
       </div>
-      <div class="ranks">
-        <div class="row"><strong>6.º Dan</strong><span>Kenpo · Kuroishi Ryu Bujutsu</span></div>
-        <div class="row"><strong>3.º Dan</strong><span>Ju-Jitsu · Kuroishi Ryu Bujutsu</span></div>
-        <div class="row"><strong>Maestro</strong><span>Ju-Jitsu · Kuroishi Ryu Bujutsu</span></div>
-      </div>
-      <a class="btn btn--red" href="#percurso" data-modal-open="percurso">Ver percurso completo</a>
+      <span class="senseis__bg" aria-hidden="true" lang="ja">先生</span>
+      <?php foreach ($senseis as $i => $s): ?>
+      <article class="senseis__card" data-card="<?= (int) $i ?>"<?= $i > 0 ? ' hidden' : '' ?>>
+        <?= $senseiPhoto($s, 'senseis__photo') ?>
+        <div class="senseis__info">
+          <p class="senseis__dan" lang="ja"><?= e(dan_kanji((int) $s['main_dan'])) ?></p>
+          <h3><?= e($senseiName($s)) ?></h3>
+          <?php if ($s['role']): ?><p class="senseis__role"><?= e($s['role']) ?></p><?php endif; ?>
+          <?= $rankRows($s) ?>
+          <?php if (trim((string) $s['bio']) !== ''): ?>
+          <a class="btn btn--red" href="#sensei-<?= (int) $s['id'] ?>">Descobrir mais</a>
+          <?php endif; ?>
+          <p class="senseis__pinned" data-pinned hidden><i aria-hidden="true"></i>Fixado</p>
+        </div>
+      </article>
+      <?php endforeach; ?>
     </div>
   </section>
 
-  <dialog class="modal" id="percurso" aria-labelledby="percurso-title">
-    <div class="modal__head">
-      <h2 id="percurso-title">Shihan Luís Coelho</h2>
+  <?php foreach ($senseis as $s): if (trim((string) $s['bio']) === '') continue; ?>
+  <dialog class="modal modal--sensei" id="sensei-<?= (int) $s['id'] ?>" aria-labelledby="sensei-<?= (int) $s['id'] ?>-nome">
+    <div class="modal--sensei__media"><?= $senseiPhoto($s, 'modal--sensei__photo') ?></div>
+    <div class="modal--sensei__body">
       <a class="modal__close" href="#senseis" data-modal-close aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+      <p class="senseis__dan" lang="ja"><?= e(dan_kanji((int) $s['main_dan'])) ?></p>
+      <h2 id="sensei-<?= (int) $s['id'] ?>-nome"><?= e($senseiName($s)) ?></h2>
+      <?php if ($s['role']): ?><p class="senseis__role"><?= e($s['role']) ?></p><?php endif; ?>
+      <?= $rankRows($s) ?>
+      <h3>Percurso</h3>
+      <div class="prose"><?= paragraphs((string) $s['bio']) ?></div>
     </div>
-    <?php foreach ($c['percurso'] as $group => $lines): ?>
-    <div class="modal__group">
-      <h3><?= e($group) ?></h3>
-      <ul>
-        <?php foreach ($lines as $line): ?><li><?= e($line) ?></li><?php endforeach; ?>
-      </ul>
-    </div>
-    <?php endforeach; ?>
   </dialog>
+  <?php endforeach; ?>
 
   <section class="wrap-section faq" id="faq">
     <div class="faq__intro">
@@ -497,7 +551,7 @@ $hasHero = asset_exists('img/hero.jpg');
       <div class="contact__data">
         <div><strong>Morada</strong><span><?= e($c['morada1']) ?><br><?= e($c['morada2']) ?></span><a class="contact__route" href="https://www.google.com/maps/dir/?api=1&amp;destination=<?= e(rawurlencode($address)) ?>" target="_blank" rel="noopener">Como chegar</a></div>
         <div><strong>Email</strong><a class="email" href="mailto:<?= e($c['email']) ?>"><?= email_html($c['email']) ?></a></div>
-        <div><strong>Telefone</strong><span><?= e($c['telefone']) ?></span></div>
+        <div><strong>Telefone / WhatsApp</strong><a class="contact__tel" href="tel:+<?= e($c['whatsapp']) ?>"><?= e($c['telefone']) ?></a><a class="contact__route" href="https://wa.me/<?= e($c['whatsapp']) ?>" target="_blank" rel="noopener">Falar no WhatsApp</a></div>
         <div><strong>Redes sociais</strong><span class="social"><a href="<?= e($c['facebook']) ?>">Facebook</a><a href="<?= e($c['instagram']) ?>">Instagram</a></span></div>
       </div>
       <?php
@@ -594,6 +648,92 @@ $hasHero = asset_exists('img/hero.jpg');
   </dialog>
   <?php endforeach; ?>
 
+  <?php
+    /* Horários (pop-up #horarios, aberto por «Ver horários»). Tabela no computador; lista por dia no telemóvel. */
+    $h = $c['horarios'];
+    $busy = [];
+    foreach ($h['blocos'] as [, , $aulas]) { foreach (array_keys($aulas) as $d) { $busy[$d] = true; } }
+    $aula = static function (?string $classe, string $mod): string {
+        return $classe !== null
+            ? '<strong>' . e($classe) . '</strong><small>Kuroishi Ryu ' . e($mod) . '</small>'
+            : '<small>Kuroishi Ryu</small><strong>' . e($mod) . '</strong>';
+    };
+  ?>
+  <dialog class="modal modal--wide" id="horarios" aria-labelledby="horarios-title">
+    <div class="modal__head">
+      <div>
+        <h2 id="horarios-title">Horários</h2>
+        <p class="modal__sub">Época desportiva <?= e($h['epoca']) ?></p>
+      </div>
+      <a class="modal__close" href="#academia" data-modal-close aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+
+    <div class="sched">
+      <table class="sched__table">
+        <thead>
+          <tr><th scope="col"><span class="sr-only">Hora</span></th><?php foreach ($h['dias'] as $dia): ?><th scope="col"><?= e($dia) ?></th><?php endforeach; ?></tr>
+        </thead>
+        <tbody>
+          <?php foreach ($h['blocos'] as $b => [$ini, $fim, $aulas]): ?>
+          <tr>
+            <th scope="row"><?= e($ini) ?> – <?= e($fim) ?></th>
+            <?php foreach ($h['dias'] as $d => $dia): ?>
+              <?php if (!isset($busy[$d])): ?>
+                <?php if ($b === 0): ?><td class="sched__off" rowspan="<?= count($h['blocos']) ?>">Sem treinos</td><?php endif; ?>
+              <?php elseif (isset($aulas[$d])): ?>
+              <td class="sched__class sched__class--<?= e(strtolower(str_replace('-', '', $aulas[$d][1]))) ?>"><?= $aula($aulas[$d][0], $aulas[$d][1]) ?></td>
+              <?php else: ?>
+              <td class="sched__empty"><span class="sr-only">Sem treino</span></td>
+              <?php endif; ?>
+            <?php endforeach; ?>
+          </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+
+      <div class="sched__days">
+        <?php foreach ($h['dias'] as $d => $dia): ?>
+        <section class="sched__day">
+          <h3><?= e($dia) ?></h3>
+          <?php if (!isset($busy[$d])): ?>
+          <p class="modal__text">Sem treinos.</p>
+          <?php else: ?>
+          <ul>
+            <?php foreach ($h['blocos'] as [$ini, $fim, $aulas]): if (!isset($aulas[$d])) { continue; } ?>
+            <li class="sched__class sched__class--<?= e(strtolower(str_replace('-', '', $aulas[$d][1]))) ?>"><span class="sched__time"><?= e($ini) ?> – <?= e($fim) ?></span><span><?= $aula($aulas[$d][0], $aulas[$d][1]) ?></span></li>
+            <?php endforeach; ?>
+          </ul>
+          <?php endif; ?>
+        </section>
+        <?php endforeach; ?>
+      </div>
+    </div>
+
+    <div class="sched__foot">
+      <p class="sched__legend"><span class="sched__key sched__key--kenpo">Kenpo</span><span class="sched__key sched__key--jujitsu">Ju-Jitsu</span></p>
+      <p class="form-note">Em vigor a partir de <?= e($h['em_vigor']) ?>. Horários sujeitos a alteração, mediante aviso prévio.</p>
+    </div>
+    <a class="btn btn--red" href="#contactos" data-modal-close="go">Inscreve-te</a>
+  </dialog>
+
+  <?php
+    /* Horário de uma classe, a partir da tabela de horários: «seg. e qua., 18:00–18:45». No Ju-Jitsu há uma só classe. */
+    $horarioDe = static function (string $mod, string $classe) use ($h): string {
+        $curtos = ['seg.', 'ter.', 'qua.', 'qui.', 'sex.'];
+        $partes = [];
+        foreach ($h['blocos'] as [$ini, $fim, $aulas]) {
+            $dias = [];
+            foreach ($aulas as $d => [$nome, $m]) {
+                if ($m === $mod && ($mod !== 'Kenpo' || $nome === $classe)) { $dias[] = $curtos[$d]; }
+            }
+            if ($dias) {
+                $last = array_pop($dias);
+                $partes[] = ($dias ? implode(', ', $dias) . ' e ' : '') . $last . ', ' . $ini . '–' . $fim;
+            }
+        }
+        return $partes ? implode('; ', $partes) : '[HORÁRIO]';
+    };
+  ?>
   <?php foreach ($c['modalidades'] as $url => $m): $mid = 'modalidade-' . basename($url); ?>
   <dialog class="modal modal--wide" id="<?= e($mid) ?>" aria-labelledby="<?= e($mid) ?>-title">
     <div class="modal__head">
@@ -617,7 +757,7 @@ $hasHero = asset_exists('img/hero.jpg');
         <h3>Classes disponíveis</h3>
         <?php if ($m['classes_intro']): ?><p class="modal__text"><?= e($m['classes_intro']) ?></p><?php endif; ?>
         <ul>
-          <?php foreach ($m['classes'] as $classe): ?><li class="mod__class"><strong><?= e($classe) ?></strong><span>[IDADES] · [HORÁRIO]</span></li><?php endforeach; ?>
+          <?php foreach ($m['classes'] as $classe): ?><li class="mod__class"><strong><?= e($classe) ?></strong><span><?= e($c['idades'][$m['nome']][$classe] ?? '[IDADES]') ?> · <?= e($horarioDe($m['nome'], $classe)) ?></span></li><?php endforeach; ?>
         </ul>
       </div>
       <a class="btn btn--red" href="#contactos" data-modal-close="go">Inscreve-te</a>

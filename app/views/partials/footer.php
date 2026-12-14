@@ -15,7 +15,8 @@
       <div class="site-footer__col">
         <strong>Contactos</strong>
         <a class="email" href="mailto:<?= e($c['email']) ?>"><?= email_html($c['email']) ?></a>
-        <span>Telefone <?= e($c['telefone']) ?></span>
+        <a href="tel:+<?= e($c['whatsapp']) ?>">Telefone <?= e($c['telefone']) ?></a>
+        <a href="https://wa.me/<?= e($c['whatsapp']) ?>" target="_blank" rel="noopener">WhatsApp</a>
         <div class="social">
           <a href="<?= e($c['facebook']) ?>">Facebook</a>
           <a href="<?= e($c['instagram']) ?>">Instagram</a>
